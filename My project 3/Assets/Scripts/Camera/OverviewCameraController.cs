@@ -4,13 +4,21 @@ using UnityEngine;
 public class OverviewCameraController : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private Transform yawPivot;
-    [SerializeField] private Transform pitchPivot;
-    [SerializeField] private Transform vcamTransform;
+    [SerializeField]
+    private Transform yawPivot;
+
+    [SerializeField]
+    private Transform pitchPivot;
+
+    [SerializeField]
+    private Transform vcamTransform;
 
     [Header("Fixed Overview View")]
-    [SerializeField] private float defaultPitch = 40f;
-    [SerializeField] private float defaultDistance = 9f;
+    [SerializeField]
+    private float defaultPitch = 40f;
+
+    [SerializeField]
+    private float defaultDistance = 9f;
 
     [SerializeField]
     private float pitchMin = 25f;
@@ -29,7 +37,8 @@ public class OverviewCameraController : MonoBehaviour
     private float fixedYaw = 0f;
 
     [Header("Debug")]
-    [SerializeField] private bool showDebugLog = false;
+    [SerializeField]
+    private bool showDebugLog = false;
 
     private float pitch;
     private float baseDistance;
@@ -50,16 +59,18 @@ public class OverviewCameraController : MonoBehaviour
     private void OnEnable()
     {
         ReadCurrentTransform();
-        ApplyBaseTransform();
+        ApplyBaseRotation();
     }
 
     private void LateUpdate()
     {
-        ApplyBaseTransform();
+        ApplyBaseRotation();
     }
 
     private void ReadCurrentTransform()
     {
+        NormalizeSettings();
+
         pitch = defaultPitch;
         baseDistance = defaultDistance;
 
@@ -85,7 +96,8 @@ public class OverviewCameraController : MonoBehaviour
 
             if (currentDistance > 0.001f)
             {
-                baseDistance = currentDistance;
+                baseDistance =
+                    currentDistance;
             }
         }
 
@@ -95,18 +107,33 @@ public class OverviewCameraController : MonoBehaviour
             pitchMax
         );
 
-        baseDistance =
-            Mathf.Max(
-                minimumDistance,
-                baseDistance
-            );
+        baseDistance = Mathf.Max(
+            minimumDistance,
+            baseDistance
+        );
     }
 
-    private void ApplyBaseTransform()
+    private void NormalizeSettings()
+    {
+        if (pitchMin > pitchMax)
+        {
+            float temporaryPitch =
+                pitchMin;
+
+            pitchMin = pitchMax;
+            pitchMax = temporaryPitch;
+        }
+
+        minimumDistance = Mathf.Max(
+            0.1f,
+            minimumDistance
+        );
+    }
+
+    private void ApplyBaseRotation()
     {
         if (yawPivot == null ||
-            pitchPivot == null ||
-            vcamTransform == null)
+            pitchPivot == null)
         {
             return;
         }
@@ -128,18 +155,10 @@ public class OverviewCameraController : MonoBehaviour
                 0f
             );
 
-        Vector3 localPosition =
-            vcamTransform.localPosition;
-
-        localPosition.x = 0f;
-        localPosition.y = 0f;
-        localPosition.z = -baseDistance;
-
-        vcamTransform.localPosition =
-            localPosition;
-
-        vcamTransform.localRotation =
-            Quaternion.identity;
+        /*
+         * vcamTransform.localPositionは変更しない。
+         * カメラ距離はOverviewCameraCollisionだけが管理する。
+         */
     }
 
     public void ResetOverviewView()
@@ -154,26 +173,28 @@ public class OverviewCameraController : MonoBehaviour
         float resetPitch,
         float resetDistance)
     {
+        NormalizeSettings();
+
         pitch = Mathf.Clamp(
             resetPitch,
             pitchMin,
             pitchMax
         );
 
-        baseDistance =
-            Mathf.Max(
-                minimumDistance,
-                resetDistance
-            );
+        baseDistance = Mathf.Max(
+            minimumDistance,
+            resetDistance
+        );
 
-        ApplyBaseTransform();
+        ApplyBaseRotation();
 
         if (showDebugLog)
         {
             Debug.Log(
                 $"[OverviewCamera] Reset. " +
                 $"Pitch={pitch:F1}, " +
-                $"Distance={baseDistance:F1}"
+                $"Distance={baseDistance:F1}",
+                this
             );
         }
     }
@@ -181,23 +202,21 @@ public class OverviewCameraController : MonoBehaviour
     public void SetBaseDistance(
         float newDistance)
     {
-        baseDistance =
-            Mathf.Max(
-                minimumDistance,
-                newDistance
-            );
+        baseDistance = Mathf.Max(
+            minimumDistance,
+            newDistance
+        );
     }
 
     public void SetStageBounds(
         Vector2 minimumXZ,
         Vector2 maximumXZ)
     {
-        // 既存コードとの互換用です。
-        // 実際のXZ制限はCameraBoundsLimiterが担当します。
+        // 既存コードとの互換用。
+        // XZ制限はCameraBoundsLimiterが担当する。
     }
 
-    private float NormalizeAngle(
-        float angle)
+    private float NormalizeAngle(float angle)
     {
         if (angle > 180f)
         {

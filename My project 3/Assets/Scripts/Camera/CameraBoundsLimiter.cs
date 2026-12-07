@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[DefaultExecutionOrder(200)]
+[DefaultExecutionOrder(100)]
 public class CameraBoundsLimiter : MonoBehaviour
 {
     [Header("References")]
@@ -41,22 +41,37 @@ public class CameraBoundsLimiter : MonoBehaviour
 
     private void ClampYawPivot()
     {
+        float worldMinimumX =
+            Mathf.Min(minXZ.x, maxXZ.x);
+
+        float worldMaximumX =
+            Mathf.Max(minXZ.x, maxXZ.x);
+
+        float worldMinimumZ =
+            Mathf.Min(minXZ.y, maxXZ.y);
+
+        float worldMaximumZ =
+            Mathf.Max(minXZ.y, maxXZ.y);
+
         float minimumX =
-            minXZ.x + pivotPadding;
+            worldMinimumX + pivotPadding;
 
         float maximumX =
-            maxXZ.x - pivotPadding;
+            worldMaximumX - pivotPadding;
 
         float minimumZ =
-            minXZ.y + pivotPadding;
+            worldMinimumZ + pivotPadding;
 
         float maximumZ =
-            maxXZ.y - pivotPadding;
+            worldMaximumZ - pivotPadding;
 
         if (minimumX > maximumX)
         {
             float centerX =
-                (minXZ.x + maxXZ.x) * 0.5f;
+                (
+                    worldMinimumX +
+                    worldMaximumX
+                ) * 0.5f;
 
             minimumX = centerX;
             maximumX = centerX;
@@ -65,7 +80,10 @@ public class CameraBoundsLimiter : MonoBehaviour
         if (minimumZ > maximumZ)
         {
             float centerZ =
-                (minXZ.y + maxXZ.y) * 0.5f;
+                (
+                    worldMinimumZ +
+                    worldMaximumZ
+                ) * 0.5f;
 
             minimumZ = centerZ;
             maximumZ = centerZ;
@@ -74,32 +92,31 @@ public class CameraBoundsLimiter : MonoBehaviour
         Vector3 before =
             yawPivot.position;
 
-        Vector3 after =
-            before;
+        Vector3 after = before;
 
-        after.x =
-            Mathf.Clamp(
-                after.x,
-                minimumX,
-                maximumX
-            );
+        after.x = Mathf.Clamp(
+            after.x,
+            minimumX,
+            maximumX
+        );
 
-        after.z =
-            Mathf.Clamp(
-                after.z,
-                minimumZ,
-                maximumZ
-            );
+        after.z = Mathf.Clamp(
+            after.z,
+            minimumZ,
+            maximumZ
+        );
 
-        yawPivot.position =
-            after;
+        yawPivot.position = after;
 
         if (showDebugLog &&
-            Vector3.Distance(before, after) > 0.001f)
+            Vector3.SqrMagnitude(
+                before - after
+            ) > 0.000001f)
         {
             Debug.Log(
                 $"[CameraBounds] Clamped. " +
-                $"{before} -> {after}"
+                $"{before} -> {after}",
+                this
             );
         }
     }

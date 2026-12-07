@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[DefaultExecutionOrder(100)]
+[DefaultExecutionOrder(200)]
 public class OverviewCameraCollision : MonoBehaviour
 {
     [Header("References")]
@@ -18,16 +18,19 @@ public class OverviewCameraCollision : MonoBehaviour
     private LayerMask wallLayers;
 
     [SerializeField, Min(0.01f)]
-    private float cameraRadius = 0.35f;
+    private float cameraRadius = 0.4f;
 
     [SerializeField, Min(0f)]
-    private float wallPadding = 0.15f;
+    private float wallPadding = 0.2f;
 
     [SerializeField, Min(0.1f)]
-    private float minDistance = 3f;
+    private float minDistance = 1f;
+
+    [SerializeField, Min(0.01f)]
+    private float collisionMinimumDistance = 0.2f;
 
     [SerializeField, Min(0f)]
-    private float smoothSpeed = 20f;
+    private float smoothSpeed = 12f;
 
     [Header("Debug")]
     [SerializeField]
@@ -53,6 +56,10 @@ public class OverviewCameraCollision : MonoBehaviour
     {
         currentDistance =
             GetDesiredDistance();
+
+        ApplyDistance(
+            currentDistance
+        );
     }
 
     private void LateUpdate()
@@ -64,68 +71,113 @@ public class OverviewCameraCollision : MonoBehaviour
         }
 
         float desiredDistance =
-            GetDesiredDistance();
-
-        desiredDistance =
             Mathf.Max(
                 minDistance,
+                GetDesiredDistance()
+            );
+
+        float allowedDistance =
+            CalculateAllowedDistance(
                 desiredDistance
             );
 
+        UpdateCurrentDistance(
+            allowedDistance
+        );
+
+        ApplyDistance(
+            currentDistance
+        );
+    }
+
+    private float CalculateAllowedDistance(
+        float desiredDistance)
+    {
         Vector3 origin =
             pitchPivot.position;
 
         Vector3 direction =
             pitchPivot.TransformDirection(
                 Vector3.back
-            );
+            ).normalized;
 
-        float allowedDistance =
-            desiredDistance;
+        bool hitWall = Physics.SphereCast(
+            origin,
+            cameraRadius,
+            direction,
+            out RaycastHit hit,
+            desiredDistance,
+            wallLayers,
+            QueryTriggerInteraction.Ignore
+        );
 
-        if (Physics.SphereCast(
-                origin,
-                cameraRadius,
-                direction,
-                out RaycastHit hit,
-                desiredDistance,
-                wallLayers,
-                QueryTriggerInteraction.Ignore))
+        if (!hitWall)
         {
-            allowedDistance =
-                Mathf.Max(
-                    minDistance,
-                    hit.distance - wallPadding
-                );
+            return desiredDistance;
+        }
 
-            if (showDebugLog)
-            {
-                Debug.Log(
-                    $"[OverviewCollision] Hit={hit.collider.name}, " +
-                    $"AllowedDistance={allowedDistance:F2}"
-                );
-            }
+        /*
+         * è’ìÀíÜÇÕminDistanceÇã≠êßÇµÇ»Ç¢ÅB
+         * ï«Ç™ãﬂÇ¢èÍçáÇÕÉJÉÅÉâÇPivotë§Ç÷äÒÇπÇÈÅB
+         */
+        float allowedDistance = Mathf.Max(
+            collisionMinimumDistance,
+            hit.distance - wallPadding
+        );
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[OverviewCollision] " +
+                $"Hit={hit.collider.name}, " +
+                $"HitDistance={hit.distance:F2}, " +
+                $"AllowedDistance={allowedDistance:F2}",
+                hit.collider
+            );
+        }
+
+        return allowedDistance;
+    }
+
+    private void UpdateCurrentDistance(
+        float allowedDistance)
+    {
+        if (allowedDistance < currentDistance)
+        {
+            // ï«Ç÷ê⁄ãﬂÇ∑ÇÈèÍçáÇÕë¶éûÇ…îΩâfÇ∑ÇÈ
+            currentDistance =
+                allowedDistance;
+
+            return;
         }
 
         if (smoothSpeed <= 0f)
         {
             currentDistance =
                 allowedDistance;
-        }
-        else
-        {
-            float interpolation =
-                Mathf.Clamp01(
-                    Time.unscaledDeltaTime *
-                    smoothSpeed
-                );
 
-            currentDistance =
-                Mathf.Lerp(
-                    currentDistance,
-                    allowedDistance,
-                    interpolation
-                );
+            return;
+        }
+
+        // ï«Ç©ÇÁó£ÇÍÇΩèÍçáÇæÇØääÇÁÇ©Ç…ñﬂÇ∑
+        float interpolation =
+            1f - Mathf.Exp(
+                -smoothSpeed *
+                Time.unscaledDeltaTime
+            );
+
+        currentDistance = Mathf.Lerp(
+            currentDistance,
+            allowedDistance,
+            interpolation
+        );
+    }
+
+    private void ApplyDistance(float newDistance)
+    {
+        if (vcamTransform == null)
+        {
+            return;
         }
 
         Vector3 localPosition =
@@ -133,11 +185,13 @@ public class OverviewCameraCollision : MonoBehaviour
 
         localPosition.x = 0f;
         localPosition.y = 0f;
-        localPosition.z =
-            -currentDistance;
+        localPosition.z = -newDistance;
 
         vcamTransform.localPosition =
             localPosition;
+
+        vcamTransform.localRotation =
+            Quaternion.identity;
     }
 
     private float GetDesiredDistance()
@@ -149,9 +203,15 @@ public class OverviewCameraCollision : MonoBehaviour
 
         if (vcamTransform != null)
         {
-            return Mathf.Abs(
-                vcamTransform.localPosition.z
-            );
+            float transformDistance =
+                Mathf.Abs(
+                    vcamTransform.localPosition.z
+                );
+
+            if (transformDistance > 0.001f)
+            {
+                return transformDistance;
+            }
         }
 
         return minDistance;
