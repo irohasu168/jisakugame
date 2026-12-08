@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Reflection;
 using UnityEngine;
 
@@ -20,6 +21,12 @@ public class CameraSwitcher : MonoBehaviour
     [SerializeField]
     private OverviewPivotFollower overviewPivotFollower;
 
+    [SerializeField]
+    private OverviewCameraCollision overviewCameraCollision;
+
+    [SerializeField]
+    private CameraBoundsLimiter overviewBoundsLimiter;
+
     [Header("Player")]
     [SerializeField]
     private PlayerCameraLookController playerCameraLookController;
@@ -35,6 +42,9 @@ public class CameraSwitcher : MonoBehaviour
     [SerializeField]
     private bool startWithOverview = true;
 
+    [SerializeField, Min(0)]
+    private int initializationWaitFrames = 2;
+
     [Header("Debug")]
     [SerializeField]
     private bool showDebugLog = true;
@@ -43,6 +53,8 @@ public class CameraSwitcher : MonoBehaviour
     private PropertyInfo playerPriorityProperty;
 
     private bool isOverviewActive;
+    private bool isInitialized;
+    private bool isSwitching;
 
     public bool IsOverviewActive
     {
@@ -60,25 +72,25 @@ public class CameraSwitcher : MonoBehaviour
         playerPriorityProperty =
             GetPriorityProperty(playerCam);
 
-        if (overviewPivotFollower == null)
-        {
-            overviewPivotFollower =
-                FindFirstObjectByType<
-                    OverviewPivotFollower
-                >();
-        }
+        FindMissingReferences();
 
-        if (overviewPanController == null)
-        {
-            overviewPanController =
-                FindFirstObjectByType<
-                    OverviewCameraPanController
-                >();
-        }
+        DisableAllCameraControllers();
     }
 
-    private void Start()
+    private IEnumerator Start()
     {
+        int waitFrames =
+            Mathf.Max(0, initializationWaitFrames);
+
+        for (int i = 0; i < waitFrames; i++)
+        {
+            yield return null;
+        }
+
+        yield return new WaitForEndOfFrame();
+
+        isInitialized = true;
+
         if (startWithOverview)
         {
             SwitchToOverview();
@@ -89,14 +101,93 @@ public class CameraSwitcher : MonoBehaviour
         }
     }
 
+    private void FindMissingReferences()
+    {
+        if (overviewController == null)
+        {
+            overviewController =
+                FindFirstObjectByType<OverviewCameraController>();
+        }
+
+        if (overviewPanController == null)
+        {
+            overviewPanController =
+                FindFirstObjectByType<OverviewCameraPanController>();
+        }
+
+        if (overviewPivotFollower == null)
+        {
+            overviewPivotFollower =
+                FindFirstObjectByType<OverviewPivotFollower>();
+        }
+
+        if (overviewCameraCollision == null)
+        {
+            overviewCameraCollision =
+                FindFirstObjectByType<OverviewCameraCollision>();
+        }
+
+        if (overviewBoundsLimiter == null)
+        {
+            overviewBoundsLimiter =
+                FindFirstObjectByType<CameraBoundsLimiter>();
+        }
+
+        if (playerCameraLookController == null)
+        {
+            playerCameraLookController =
+                FindFirstObjectByType<PlayerCameraLookController>();
+        }
+    }
+
+    private void DisableAllCameraControllers()
+    {
+        if (playerCameraLookController != null)
+        {
+            playerCameraLookController.enabled = false;
+        }
+
+        if (overviewPanController != null)
+        {
+            overviewPanController.StopMobileMovement();
+            overviewPanController.enabled = false;
+        }
+
+        if (overviewPivotFollower != null)
+        {
+            overviewPivotFollower.SetFollowEnabled(false);
+            overviewPivotFollower.enabled = false;
+        }
+
+        if (overviewCameraCollision != null)
+        {
+            overviewCameraCollision.enabled = false;
+        }
+
+        if (overviewBoundsLimiter != null)
+        {
+            overviewBoundsLimiter.enabled = false;
+        }
+
+        if (overviewController != null)
+        {
+            overviewController.enabled = false;
+        }
+    }
+
     public void SwitchToOverview()
     {
+        if (isSwitching)
+        {
+            return;
+        }
+
+        isSwitching = true;
         isOverviewActive = true;
 
         if (playerCameraLookController != null)
         {
-            playerCameraLookController.enabled =
-                false;
+            playerCameraLookController.enabled = false;
         }
 
         if (overviewController != null)
@@ -107,22 +198,25 @@ public class CameraSwitcher : MonoBehaviour
 
         if (overviewPivotFollower != null)
         {
-            /*
-             * Reset後の最終状態に対して
-             * Pivot位置を合わせる。
-             */
+            overviewPivotFollower.enabled = true;
+            overviewPivotFollower.SetFollowEnabled(false);
             overviewPivotFollower.SnapToTarget();
+        }
 
-            // 自由移動型Overviewとして開始する
-            overviewPivotFollower
-                .SetFollowEnabled(false);
+        if (overviewBoundsLimiter != null)
+        {
+            overviewBoundsLimiter.enabled = true;
+        }
+
+        if (overviewCameraCollision != null)
+        {
+            overviewCameraCollision.enabled = true;
         }
 
         if (overviewPanController != null)
         {
             overviewPanController.enabled = true;
-            overviewPanController
-                .StopMobileMovement();
+            overviewPanController.StopMobileMovement();
         }
 
         SetPriority(
@@ -137,11 +231,12 @@ public class CameraSwitcher : MonoBehaviour
             inactivePriority
         );
 
+        isSwitching = false;
+
         if (showDebugLog)
         {
             Debug.Log(
-                "[CameraSwitcher] " +
-                "Switched to Overview.",
+                "[CameraSwitcher] Switched to Overview.",
                 this
             );
         }
@@ -149,15 +244,34 @@ public class CameraSwitcher : MonoBehaviour
 
     public void SwitchToPlayer()
     {
+        if (isSwitching)
+        {
+            return;
+        }
+
+        isSwitching = true;
         isOverviewActive = false;
 
         if (overviewPanController != null)
         {
-            overviewPanController
-                .StopMobileMovement();
+            overviewPanController.StopMobileMovement();
+            overviewPanController.enabled = false;
+        }
 
-            overviewPanController.enabled =
-                false;
+        if (overviewCameraCollision != null)
+        {
+            overviewCameraCollision.enabled = false;
+        }
+
+        if (overviewBoundsLimiter != null)
+        {
+            overviewBoundsLimiter.enabled = false;
+        }
+
+        if (overviewPivotFollower != null)
+        {
+            overviewPivotFollower.SetFollowEnabled(false);
+            overviewPivotFollower.enabled = false;
         }
 
         if (overviewController != null)
@@ -165,26 +279,11 @@ public class CameraSwitcher : MonoBehaviour
             overviewController.enabled = false;
         }
 
-        if (overviewPivotFollower != null)
-        {
-            overviewPivotFollower
-                .SetFollowEnabled(false);
-        }
-
         if (playerCameraLookController != null)
         {
-            playerCameraLookController.enabled =
-                true;
-
-            /*
-             * PitchとDistanceを先に初期化し、
-             * 最後にPlayer位置へ合わせる。
-             */
-            playerCameraLookController
-                .ResetPlayerView();
-
-            playerCameraLookController
-                .SnapToTarget();
+            playerCameraLookController.enabled = true;
+            playerCameraLookController.ResetPlayerView();
+            playerCameraLookController.SnapToTarget();
         }
 
         SetPriority(
@@ -199,11 +298,12 @@ public class CameraSwitcher : MonoBehaviour
             inactivePriority
         );
 
+        isSwitching = false;
+
         if (showDebugLog)
         {
             Debug.Log(
-                "[CameraSwitcher] " +
-                "Switched to Player.",
+                "[CameraSwitcher] Switched to Player.",
                 this
             );
         }
@@ -211,6 +311,11 @@ public class CameraSwitcher : MonoBehaviour
 
     public void ToggleCamera()
     {
+        if (!isInitialized || isSwitching)
+        {
+            return;
+        }
+
         if (isOverviewActive)
         {
             SwitchToPlayer();
@@ -242,8 +347,7 @@ public class CameraSwitcher : MonoBehaviour
         if (cameraComponent == null)
         {
             Debug.LogWarning(
-                "[CameraSwitcher] " +
-                "Virtual Camera参照が未設定です。",
+                "[CameraSwitcher] Virtual Camera参照が未設定です。",
                 this
             );
 
@@ -253,8 +357,7 @@ public class CameraSwitcher : MonoBehaviour
         if (priorityProperty == null)
         {
             Debug.LogWarning(
-                "[CameraSwitcher] " +
-                $"{cameraComponent.name}から" +
+                $"[CameraSwitcher] {cameraComponent.name}から" +
                 "Priorityプロパティを取得できません。",
                 cameraComponent
             );

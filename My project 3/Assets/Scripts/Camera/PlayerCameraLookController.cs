@@ -97,16 +97,60 @@ public class PlayerCameraLookController : MonoBehaviour
     private float distance;
     private float currentCollisionDistance;
 
+    private bool initialized;
+
     private void Awake()
     {
-        ReadCurrentTransform();
+        NormalizeSettings();
+
+        if (yawPivot != null)
+        {
+            yaw = yawPivot.eulerAngles.y;
+        }
+
+        pitch = Mathf.Clamp(
+            defaultPitch,
+            pitchMin,
+            pitchMax
+        );
+
+        distance = Mathf.Clamp(
+            defaultDistance,
+            minDistance,
+            maxDistance
+        );
+
         currentCollisionDistance = distance;
+        initialized = true;
     }
 
     private void OnEnable()
     {
-        ReadCurrentTransform();
+        NormalizeSettings();
+
+        if (!initialized)
+        {
+            pitch = Mathf.Clamp(
+                defaultPitch,
+                pitchMin,
+                pitchMax
+            );
+
+            distance = Mathf.Clamp(
+                defaultDistance,
+                minDistance,
+                maxDistance
+            );
+
+            initialized = true;
+        }
+
         currentCollisionDistance = distance;
+
+        if (yawPivot != null)
+        {
+            yaw = yawPivot.eulerAngles.y;
+        }
 
         if (snapOnEnable)
         {
@@ -152,80 +196,30 @@ public class PlayerCameraLookController : MonoBehaviour
                vcamTransform != null;
     }
 
-    private void ReadCurrentTransform()
-    {
-        if (yawPivot != null)
-        {
-            yaw = yawPivot.eulerAngles.y;
-        }
-
-        if (pitchPivot != null)
-        {
-            pitch = NormalizeAngle(
-                pitchPivot.localEulerAngles.x
-            );
-        }
-        else
-        {
-            pitch = defaultPitch;
-        }
-
-        if (vcamTransform != null)
-        {
-            distance = Mathf.Abs(
-                vcamTransform.localPosition.z
-            );
-
-            if (distance <= 0.001f)
-            {
-                distance = defaultDistance;
-            }
-        }
-        else
-        {
-            distance = defaultDistance;
-        }
-
-        NormalizeSettings();
-
-        pitch = Mathf.Clamp(
-            pitch,
-            pitchMin,
-            pitchMax
-        );
-
-        distance = Mathf.Clamp(
-            distance,
-            minDistance,
-            maxDistance
-        );
-    }
-
     private void NormalizeSettings()
     {
         if (pitchMin > pitchMax)
         {
-            float temporaryPitch = pitchMin;
+            float oldPitchMin = pitchMin;
             pitchMin = pitchMax;
-            pitchMax = temporaryPitch;
+            pitchMax = oldPitchMin;
         }
 
         if (minDistance > maxDistance)
         {
-            float temporaryDistance = minDistance;
+            float oldMinDistance = minDistance;
             minDistance = maxDistance;
-            maxDistance = temporaryDistance;
+            maxDistance = oldMinDistance;
         }
 
-        cameraRadius = Mathf.Max(
-            0.01f,
-            cameraRadius
-        );
+        cameraRadius =
+            Mathf.Max(0.01f, cameraRadius);
 
-        collisionMinimumDistance = Mathf.Max(
-            0.01f,
-            collisionMinimumDistance
-        );
+        collisionMinimumDistance =
+            Mathf.Max(
+                0.01f,
+                collisionMinimumDistance
+            );
     }
 
     private void FollowTarget()
@@ -271,9 +265,7 @@ public class PlayerCameraLookController : MonoBehaviour
             return;
         }
 
-        const int rightMouseButton = 1;
-
-        if (Input.GetMouseButton(rightMouseButton))
+        if (Input.GetMouseButton(1))
         {
             float horizontalInput =
                 Input.GetAxis("Mouse X");
@@ -371,28 +363,28 @@ public class PlayerCameraLookController : MonoBehaviour
 
         if (pinchZoom)
         {
-            Vector2 previousFirstPosition =
+            Vector2 previousFirst =
                 firstTouch.position -
                 firstTouch.deltaPosition;
 
-            Vector2 previousSecondPosition =
+            Vector2 previousSecond =
                 secondTouch.position -
                 secondTouch.deltaPosition;
 
             float previousDistance =
                 Vector2.Distance(
-                    previousFirstPosition,
-                    previousSecondPosition
+                    previousFirst,
+                    previousSecond
                 );
 
-            float currentDistance =
+            float newTouchDistance =
                 Vector2.Distance(
                     firstTouch.position,
                     secondTouch.position
                 );
 
             float pinchDelta =
-                currentDistance -
+                newTouchDistance -
                 previousDistance;
 
             distance -=
@@ -454,7 +446,6 @@ public class PlayerCameraLookController : MonoBehaviour
         if (allowedDistance <
             currentCollisionDistance)
         {
-            // 壁へ接近するときは即座に距離を縮める
             currentCollisionDistance =
                 allowedDistance;
 
@@ -469,7 +460,6 @@ public class PlayerCameraLookController : MonoBehaviour
             return;
         }
 
-        // 壁から離れたときだけ滑らかに戻す
         float interpolation =
             1f - Mathf.Exp(
                 -collisionReturnSpeed *
@@ -486,8 +476,6 @@ public class PlayerCameraLookController : MonoBehaviour
 
     private float CalculateCollisionDistance()
     {
-        float allowedDistance = distance;
-
         Vector3 origin =
             pitchPivot.position;
 
@@ -508,20 +496,20 @@ public class PlayerCameraLookController : MonoBehaviour
 
         if (!hitWall)
         {
-            return allowedDistance;
+            return distance;
         }
 
-        allowedDistance = Mathf.Max(
-            collisionMinimumDistance,
-            hit.distance - wallPadding
-        );
+        float allowedDistance =
+            Mathf.Max(
+                collisionMinimumDistance,
+                hit.distance - wallPadding
+            );
 
         if (showCollisionDebug)
         {
             Debug.Log(
                 $"[PlayerCameraCollision] " +
                 $"Hit={hit.collider.name}, " +
-                $"HitDistance={hit.distance:F2}, " +
                 $"AllowedDistance={allowedDistance:F2}",
                 hit.collider
             );
@@ -591,15 +579,5 @@ public class PlayerCameraLookController : MonoBehaviour
         return EventSystem.current != null &&
                EventSystem.current
                    .IsPointerOverGameObject(fingerId);
-    }
-
-    private float NormalizeAngle(float angle)
-    {
-        if (angle > 180f)
-        {
-            angle -= 360f;
-        }
-
-        return angle;
     }
 }

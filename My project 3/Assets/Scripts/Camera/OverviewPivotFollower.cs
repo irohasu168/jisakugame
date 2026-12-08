@@ -4,17 +4,27 @@ using UnityEngine;
 public class OverviewPivotFollower : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private Transform target;
-    [SerializeField] private Transform yawPivot;
+    [SerializeField]
+    private Transform target;
+
+    [SerializeField]
+    private Transform yawPivot;
 
     [SerializeField]
     private OverviewCameraPanController panController;
 
     [Header("Follow")]
-    [SerializeField] private bool followTarget = false;
-    [SerializeField] private bool useFixedY = true;
-    [SerializeField] private float fixedY = 0f;
-    [SerializeField] private Vector3 offset = Vector3.zero;
+    [SerializeField]
+    private bool followTarget = false;
+
+    [SerializeField]
+    private bool useFixedY = true;
+
+    [SerializeField]
+    private float fixedY = 0f;
+
+    [SerializeField]
+    private Vector3 offset = Vector3.zero;
 
     [SerializeField, Min(0f)]
     private float followSpeed = 20f;
@@ -27,10 +37,12 @@ public class OverviewPivotFollower : MonoBehaviour
     private bool resumeFollowAfterPan = false;
 
     [Header("Options")]
-    [SerializeField] private bool snapOnEnable = true;
+    [SerializeField]
+    private bool snapOnEnable = false;
 
     [Header("Debug")]
-    [SerializeField] private bool showDebugLog = false;
+    [SerializeField]
+    private bool showDebugLog = false;
 
     private bool wasPanning;
 
@@ -83,12 +95,8 @@ public class OverviewPivotFollower : MonoBehaviour
             }
         }
 
-        if (!followTarget)
-        {
-            return;
-        }
-
-        if (target == null ||
+        if (!followTarget ||
+            target == null ||
             yawPivot == null)
         {
             return;
@@ -106,9 +114,9 @@ public class OverviewPivotFollower : MonoBehaviour
         }
 
         float interpolation =
-            Mathf.Clamp01(
-                Time.unscaledDeltaTime *
-                followSpeed
+            1f - Mathf.Exp(
+                -followSpeed *
+                Time.unscaledDeltaTime
             );
 
         yawPivot.position =
@@ -121,12 +129,8 @@ public class OverviewPivotFollower : MonoBehaviour
 
     private void FindPanController()
     {
-        if (panController != null)
-        {
-            return;
-        }
-
-        if (yawPivot == null)
+        if (panController != null ||
+            yawPivot == null)
         {
             return;
         }
@@ -159,7 +163,8 @@ public class OverviewPivotFollower : MonoBehaviour
             {
                 Debug.LogWarning(
                     "[OverviewFollower] " +
-                    "TargetÇ‹ÇΩÇÕYaw PivotÇ™ñ¢ê›íËÇ≈Ç∑ÅB"
+                    "TargetÇ‹ÇΩÇÕYaw PivotÇ™ñ¢ê›íËÇ≈Ç∑ÅB",
+                    this
                 );
             }
 
@@ -174,7 +179,8 @@ public class OverviewPivotFollower : MonoBehaviour
             Debug.Log(
                 $"[OverviewFollower] Snapped. " +
                 $"Target={target.name}, " +
-                $"Position={yawPivot.position}"
+                $"Position={yawPivot.position}",
+                this
             );
         }
     }
@@ -187,8 +193,8 @@ public class OverviewPivotFollower : MonoBehaviour
         if (showDebugLog)
         {
             Debug.Log(
-                $"[OverviewFollower] " +
-                $"Follow={enabled}"
+                $"[OverviewFollower] Follow={enabled}",
+                this
             );
         }
     }

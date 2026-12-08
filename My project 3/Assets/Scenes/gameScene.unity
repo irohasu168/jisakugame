@@ -188,10 +188,13 @@ MonoBehaviour:
   overviewController: {fileID: 1760061470}
   overviewPanController: {fileID: 1494074041}
   overviewPivotFollower: {fileID: 1834414280}
+  overviewCameraCollision: {fileID: 1760061471}
+  overviewBoundsLimiter: {fileID: 1760061472}
   playerCameraLookController: {fileID: 1760061473}
   activePriority: 20
   inactivePriority: 10
   startWithOverview: 1
+  initializationWaitFrames: 2
   showDebugLog: 1
 --- !u!114 &63580195
 MonoBehaviour:
@@ -2088,8 +2091,8 @@ MonoBehaviour:
   m_UpdateMethod: 2
   m_BlendUpdateMethod: 1
   m_DefaultBlend:
-    m_Style: 1
-    m_Time: 0.3
+    m_Style: 0
+    m_Time: 0.15
     m_CustomCurve:
       serializedVersion: 2
       m_Curve: []
@@ -10509,7 +10512,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1666066990
 Transform:
   m_ObjectHideFlags: 0
@@ -10540,15 +10543,22 @@ MonoBehaviour:
   turn: {fileID: 481971141}
   config: {fileID: 11400000, guid: 83d92d17671da674fa7b872bb96b7894, type: 2}
   stageRoot: {fileID: 2060658478}
+  playerTransform: {fileID: 533902658}
   playerSpawn: {fileID: 231107822}
   trapWallPrefab: {fileID: 4691400415949322342, guid: 342e43a30ffa8e64bbfd1112b7cd3f6a,
     type: 3}
   trapLifeTurns: 2
   maxTraps: 3
-  safeRadius: 3
+  safeRadius: 6
+  blockExtraRadius: 2
   wallPadding: 1
   yMin: -1
   yMax: 1
+  maxSpawnAttempts: 20
+  allowSpawnOnStart: 0
+  spawnEnableDelay: 1
+  blockedTurnEndCount: 1
+  showDebugLog: 1
 --- !u!65 &1666066992
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11239,11 +11249,12 @@ MonoBehaviour:
   overviewController: {fileID: 1760061470}
   wallLayers:
     serializedVersion: 2
-    m_Bits: 1024
-  cameraRadius: 0.35
-  wallPadding: 0.15
-  minDistance: 3
-  smoothSpeed: 20
+    m_Bits: 1152
+  cameraRadius: 0.4
+  wallPadding: 0.2
+  minDistance: 1
+  collisionMinimumDistance: 0.2
+  smoothSpeed: 12
   showDebugLog: 0
 --- !u!114 &1760061472
 MonoBehaviour:
@@ -11280,7 +11291,7 @@ MonoBehaviour:
   pitchPivot: {fileID: 1086429057}
   vcamTransform: {fileID: 879539659}
   targetOffset: {x: 0, y: 0.6, z: 0}
-  followSpeed: 25
+  followSpeed: 20
   mouseRotateSpeed: 0.25
   touchRotateSpeed: 0.15
   pitchMin: -10
@@ -11291,10 +11302,18 @@ MonoBehaviour:
   maxDistance: 40
   defaultPitch: 20
   defaultDistance: 12
+  wallLayers:
+    serializedVersion: 2
+    m_Bits: 1152
+  cameraRadius: 0.4
+  wallPadding: 0.2
+  collisionMinimumDistance: 0.2
+  collisionReturnSpeed: 12
   oneFingerLook: 0
   twoFingerLook: 1
   pinchZoom: 1
-  snapOnEnable: 1
+  snapOnEnable: 0
+  showCollisionDebug: 0
 --- !u!1 &1770221222
 GameObject:
   m_ObjectHideFlags: 0
@@ -11681,7 +11700,7 @@ MonoBehaviour:
   followSpeed: 20
   pauseFollowWhilePanning: 1
   resumeFollowAfterPan: 0
-  snapOnEnable: 1
+  snapOnEnable: 0
   showDebugLog: 0
 --- !u!1 &1852297265
 GameObject:
@@ -13886,10 +13905,13 @@ MonoBehaviour:
   overviewController: {fileID: 1760061470}
   overviewPanController: {fileID: 1494074041}
   overviewPivotFollower: {fileID: 1834414280}
+  overviewCameraCollision: {fileID: 1760061471}
+  overviewBoundsLimiter: {fileID: 1760061472}
   playerCameraLookController: {fileID: 1760061473}
   activePriority: 20
   inactivePriority: 10
   startWithOverview: 1
+  initializationWaitFrames: 2
   showDebugLog: 1
 --- !u!4 &2137238321
 Transform:
