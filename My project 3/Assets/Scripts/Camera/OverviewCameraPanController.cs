@@ -9,48 +9,73 @@ public class OverviewCameraPanController : MonoBehaviour
     [SerializeField] private Camera referenceCamera;
     [SerializeField] private CameraSwitcher cameraSwitcher;
 
+    [Header("PC Keyboard Movement")]
+    [SerializeField] private bool enableKeyboardPan = true;
+    [SerializeField, Min(0f)] private float moveSpeed = 10f;
+    [SerializeField, Min(0f)] private float fastMoveSpeed = 20f;
+    [SerializeField] private KeyCode fastMoveKey = KeyCode.LeftShift;
+
     [Header("PC Right Mouse Pan")]
     [SerializeField] private bool enableRightMousePan = true;
-
     [SerializeField, Min(0.001f)]
     private float mousePanSensitivity = 0.08f;
+    [SerializeField] private bool blockMouseOverUI = true;
 
-    [SerializeField]
-    private bool blockMouseOverUI = true;
+    [Header("Mobile Touch Pan")]
+    [SerializeField] private bool enableTouchPan = true;
+    [SerializeField, Min(0.001f)]
+    private float touchPanSensitivity = 0.05f;
+    [SerializeField] private bool blockTouchOverUI = true;
+    [SerializeField, Min(1f)]
+    private float maxTouchDelta = 100f;
 
     [Header("Mobile Button Movement")]
-    [SerializeField]
-    private bool enableMobileButtonMove = true;
-
+    [SerializeField] private bool enableMobileButtonMove = true;
     [SerializeField, Min(0f)]
     private float mobileMoveSpeed = 25f;
 
-    [Header("Movement Direction")]
+    [Header("Movement")]
     [SerializeField] private bool useCameraDirection = true;
     [SerializeField] private bool invertMouseHorizontal = false;
     [SerializeField] private bool invertMouseVertical = false;
+    [SerializeField] private bool invertTouchHorizontal = false;
+    [SerializeField] private bool invertTouchVertical = false;
+
+    [Header("Smooth Movement")]
+    [SerializeField] private bool enableSmoothMovement = true;
+    [SerializeField, Min(0.01f)]
+    private float movementSmoothTime = 0.12f;
 
     [Header("Debug")]
     [SerializeField] private bool showDebugLog = false;
 
     private bool isRightMouseDragging;
-
     private Vector2 previousMousePosition;
+
+    private bool isTouchDragging;
+    private bool touchBlockedByUI;
+    private int activeTouchFingerId = -1;
 
     private bool mobileUpPressed;
     private bool mobileDownPressed;
     private bool mobileLeftPressed;
     private bool mobileRightPressed;
+    private bool mobileFastMovePressed;
+
+    private Vector3 currentMoveVelocity;
+    private Vector3 smoothMoveVelocity;
 
     public bool IsDragging
     {
         get
         {
             return isRightMouseDragging ||
+                   isTouchDragging ||
                    mobileUpPressed ||
                    mobileDownPressed ||
                    mobileLeftPressed ||
-                   mobileRightPressed;
+                   mobileRightPressed ||
+                   currentMoveVelocity.sqrMagnitude > 0.0001f;
         }
     }
 
@@ -88,8 +113,11 @@ public class OverviewCameraPanController : MonoBehaviour
             return;
         }
 
+        HandleKeyboardPan();
         HandleRightMousePan();
+        HandleTouchPan();
         HandleMobileButtonMove();
+        ApplySmoothMovement();
     }
 
     private bool CanControlOverviewCamera()
@@ -107,10 +135,52 @@ public class OverviewCameraPanController : MonoBehaviour
         return cameraSwitcher.IsOverviewActive;
     }
 
+    private void HandleKeyboardPan()
+    {
+        if (!enableKeyboardPan)
+        {
+            return;
+        }
+
+        Vector2 input = Vector2.zero;
+
+        if (Input.GetKey(KeyCode.W))
+            input.y += 1f;
+
+        if (Input.GetKey(KeyCode.S))
+            input.y -= 1f;
+
+        if (Input.GetKey(KeyCode.A))
+            input.x -= 1f;
+
+        if (Input.GetKey(KeyCode.D))
+            input.x += 1f;
+
+        if (input.sqrMagnitude <= 0.001f)
+        {
+            return;
+        }
+
+        input.Normalize();
+
+        bool fastMove =
+            Input.GetKey(fastMoveKey) ||
+            mobileFastMovePressed;
+
+        float speed =
+            fastMove ? fastMoveSpeed : moveSpeed;
+
+        AddMovement(
+            input,
+            speed * Time.unscaledDeltaTime
+        );
+    }
+
     private void HandleRightMousePan()
     {
         if (!enableRightMousePan)
         {
+            isRightMouseDragging = false;
             return;
         }
 
@@ -120,25 +190,11 @@ public class OverviewCameraPanController : MonoBehaviour
         {
             if (blockMouseOverUI && IsMouseOverUI())
             {
-                if (showDebugLog)
-                {
-                    Debug.Log(
-                        "[OverviewPan] Input blocked by UI."
-                    );
-                }
-
                 return;
             }
 
             isRightMouseDragging = true;
             previousMousePosition = Input.mousePosition;
-
-            if (showDebugLog)
-            {
-                Debug.Log(
-                    "[OverviewPan] Right mouse pan started."
-                );
-            }
         }
 
         if (Input.GetMouseButton(rightMouseButton) &&
@@ -162,20 +218,11 @@ public class OverviewCameraPanController : MonoBehaviour
 
         if (Input.GetMouseButtonUp(rightMouseButton))
         {
-            if (isRightMouseDragging && showDebugLog)
-            {
-                Debug.Log(
-                    $"[OverviewPan] Right mouse pan ended. " +
-                    $"Position={yawPivot.position}"
-                );
-            }
-
             isRightMouseDragging = false;
         }
     }
 
-    private void MoveByMouseDelta(
-        Vector2 mouseDelta)
+    private void MoveByMouseDelta(Vector2 mouseDelta)
     {
         float horizontalSign =
             invertMouseHorizontal ? 1f : -1f;
@@ -188,9 +235,82 @@ public class OverviewCameraPanController : MonoBehaviour
             mouseDelta.y * verticalSign
         );
 
-        MovePivot(
+        AddMovement(
             input,
             mousePanSensitivity
+        );
+    }
+
+    private void HandleTouchPan()
+    {
+        if (!enableTouchPan)
+        {
+            ResetTouchState();
+            return;
+        }
+
+        if (Input.touchCount != 1)
+        {
+            ResetTouchState();
+            return;
+        }
+
+        Touch touch = Input.GetTouch(0);
+
+        if (touch.phase == TouchPhase.Began)
+        {
+            activeTouchFingerId = touch.fingerId;
+
+            touchBlockedByUI =
+                blockTouchOverUI &&
+                IsTouchOverUI(touch.fingerId);
+
+            isTouchDragging = !touchBlockedByUI;
+
+            return;
+        }
+
+        if (touch.fingerId != activeTouchFingerId)
+        {
+            return;
+        }
+
+        if (touch.phase == TouchPhase.Ended ||
+            touch.phase == TouchPhase.Canceled)
+        {
+            ResetTouchState();
+            return;
+        }
+
+        if (touchBlockedByUI || !isTouchDragging)
+        {
+            return;
+        }
+
+        if (touch.phase != TouchPhase.Moved)
+        {
+            return;
+        }
+
+        Vector2 delta = Vector2.ClampMagnitude(
+            touch.deltaPosition,
+            maxTouchDelta
+        );
+
+        float horizontalSign =
+            invertTouchHorizontal ? 1f : -1f;
+
+        float verticalSign =
+            invertTouchVertical ? 1f : -1f;
+
+        Vector2 input = new Vector2(
+            delta.x * horizontalSign,
+            delta.y * verticalSign
+        );
+
+        AddMovement(
+            input,
+            touchPanSensitivity
         );
     }
 
@@ -204,40 +324,35 @@ public class OverviewCameraPanController : MonoBehaviour
         Vector2 input = Vector2.zero;
 
         if (mobileUpPressed)
-        {
             input.y += 1f;
-        }
 
         if (mobileDownPressed)
-        {
             input.y -= 1f;
-        }
 
         if (mobileLeftPressed)
-        {
             input.x -= 1f;
-        }
 
         if (mobileRightPressed)
-        {
             input.x += 1f;
-        }
 
         if (input.sqrMagnitude <= 0.001f)
         {
             return;
         }
 
-        MovePivot(
-            input.normalized,
-            mobileMoveSpeed *
-            Time.unscaledDeltaTime
+        input.Normalize();
+
+        float speed = mobileFastMovePressed
+            ? fastMoveSpeed
+            : mobileMoveSpeed;
+
+        AddMovement(
+            input,
+            speed * Time.unscaledDeltaTime
         );
     }
 
-    private void MovePivot(
-        Vector2 input,
-        float amount)
+    private void AddMovement(Vector2 input, float amount)
     {
         if (yawPivot == null)
         {
@@ -253,28 +368,69 @@ public class OverviewCameraPanController : MonoBehaviour
             right * input.x +
             forward * input.y;
 
-        Vector3 previousPosition =
-            yawPivot.position;
+        movement.y = 0f;
+
+        if (enableSmoothMovement)
+        {
+            currentMoveVelocity += movement * amount;
+        }
+        else
+        {
+            MovePivot(movement * amount);
+        }
+    }
+
+    private void ApplySmoothMovement()
+    {
+        if (!enableSmoothMovement)
+        {
+            currentMoveVelocity = Vector3.zero;
+            return;
+        }
+
+        float deltaTime = Time.unscaledDeltaTime;
+
+        if (deltaTime <= 0f)
+        {
+            return;
+        }
+
+        Vector3 movement = Vector3.SmoothDamp(
+            Vector3.zero,
+            currentMoveVelocity,
+            ref smoothMoveVelocity,
+            movementSmoothTime,
+            Mathf.Infinity,
+            deltaTime
+        );
+
+        MovePivot(movement);
+
+        currentMoveVelocity = Vector3.zero;
+    }
+
+    private void MovePivot(Vector3 movement)
+    {
+        if (yawPivot == null)
+        {
+            return;
+        }
+
+        Vector3 previousPosition = yawPivot.position;
 
         Vector3 nextPosition =
-            previousPosition +
-            movement * amount;
+            previousPosition + movement;
 
-        nextPosition.y =
-            previousPosition.y;
+        nextPosition.y = previousPosition.y;
 
-        yawPivot.position =
-            nextPosition;
+        yawPivot.position = nextPosition;
 
         if (showDebugLog &&
-            Vector3.Distance(
-                previousPosition,
-                nextPosition
-            ) > 0.001f)
+            movement.sqrMagnitude > 0.0001f)
         {
             Debug.Log(
-                $"[OverviewPan] Pivot moved. " +
-                $"{previousPosition} -> {nextPosition}"
+                $"[OverviewPan] Moved: {nextPosition}",
+                this
             );
         }
     }
@@ -286,11 +442,8 @@ public class OverviewCameraPanController : MonoBehaviour
         if (useCameraDirection &&
             referenceCamera != null)
         {
-            right =
-                referenceCamera.transform.right;
-
-            forward =
-                referenceCamera.transform.forward;
+            right = referenceCamera.transform.right;
+            forward = referenceCamera.transform.forward;
         }
         else
         {
@@ -301,30 +454,43 @@ public class OverviewCameraPanController : MonoBehaviour
         right.y = 0f;
         forward.y = 0f;
 
-        if (right.sqrMagnitude > 0.001f)
-        {
-            right.Normalize();
-        }
-        else
-        {
-            right = Vector3.right;
-        }
+        right = right.sqrMagnitude > 0.001f
+            ? right.normalized
+            : Vector3.right;
 
-        if (forward.sqrMagnitude > 0.001f)
-        {
-            forward.Normalize();
-        }
-        else
-        {
-            forward = Vector3.forward;
-        }
+        forward = forward.sqrMagnitude > 0.001f
+            ? forward.normalized
+            : Vector3.forward;
     }
 
     private bool IsMouseOverUI()
     {
         return EventSystem.current != null &&
-               EventSystem.current
-                   .IsPointerOverGameObject();
+               EventSystem.current.IsPointerOverGameObject();
+    }
+
+    private bool IsTouchOverUI(int fingerId)
+    {
+        return EventSystem.current != null &&
+               EventSystem.current.IsPointerOverGameObject(fingerId);
+    }
+
+    private void ResetTouchState()
+    {
+        isTouchDragging = false;
+        touchBlockedByUI = false;
+        activeTouchFingerId = -1;
+    }
+
+    private void ResetInputState()
+    {
+        isRightMouseDragging = false;
+
+        ResetTouchState();
+        StopMobileMovement();
+
+        currentMoveVelocity = Vector3.zero;
+        smoothMoveVelocity = Vector3.zero;
     }
 
     public void SetMobileDirection(
@@ -349,14 +515,11 @@ public class OverviewCameraPanController : MonoBehaviour
                 mobileRightPressed = pressed;
                 break;
         }
+    }
 
-        if (showDebugLog)
-        {
-            Debug.Log(
-                $"[OverviewPan] Mobile {direction} " +
-                $"pressed={pressed}"
-            );
-        }
+    public void SetMobileFastMove(bool pressed)
+    {
+        mobileFastMovePressed = pressed;
     }
 
     public void StopMobileMovement()
@@ -365,42 +528,25 @@ public class OverviewCameraPanController : MonoBehaviour
         mobileDownPressed = false;
         mobileLeftPressed = false;
         mobileRightPressed = false;
+        mobileFastMovePressed = false;
     }
 
-    private void ResetInputState()
+    public void SnapToTarget(Transform target)
     {
-        isRightMouseDragging = false;
-        StopMobileMovement();
-    }
-
-    public void SnapToTarget(
-        Transform target)
-    {
-        if (target == null ||
-            yawPivot == null)
+        if (target == null || yawPivot == null)
         {
             return;
         }
 
-        Vector3 position =
-            yawPivot.position;
+        Vector3 position = yawPivot.position;
 
-        position.x =
-            target.position.x;
+        position.x = target.position.x;
+        position.z = target.position.z;
 
-        position.z =
-            target.position.z;
+        yawPivot.position = position;
 
-        yawPivot.position =
-            position;
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                $"[OverviewPan] Snapped. " +
-                $"Position={position}"
-            );
-        }
+        currentMoveVelocity = Vector3.zero;
+        smoothMoveVelocity = Vector3.zero;
     }
 }
 

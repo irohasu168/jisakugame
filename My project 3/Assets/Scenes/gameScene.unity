@@ -1405,9 +1405,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1454660281}
-  - {fileID: 367505752}
+  m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &203950321
@@ -2022,7 +2020,7 @@ Transform:
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
   m_LocalRotation: {x: 0.3420201, y: 0, z: 0, w: 0.9396927}
-  m_LocalPosition: {x: 0, y: 6.4278755, z: -7.660445}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2115,6 +2113,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 367505752}
+  - component: {fileID: 367505753}
   m_Layer: 0
   m_Name: Target_Overview
   m_TagString: Untagged
@@ -2135,8 +2134,24 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 203950320}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &367505753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 367505751}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42ea0b6b99c224443b53262b4612a612, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  target: {fileID: 203950320}
+  offset: {x: 0, y: 1.5, z: 0}
+  followSpeed: 20
+  snapOnStart: 1
 --- !u!1 &385984516
 GameObject:
   m_ObjectHideFlags: 0
@@ -5749,7 +5764,7 @@ Transform:
   m_GameObject: {fileID: 879539657}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -6}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5802,7 +5817,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 879539657}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e501d18bb52cf8c40b1853ca4904654f, type: 3}
   m_Name: 
@@ -9329,6 +9344,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1454660281}
+  - component: {fileID: 1454660282}
   m_Layer: 0
   m_Name: Target_Player
   m_TagString: Untagged
@@ -9349,8 +9365,24 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 203950320}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1454660282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1454660280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42ea0b6b99c224443b53262b4612a612, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  target: {fileID: 203950320}
+  offset: {x: 0, y: 1.5, z: 0}
+  followSpeed: 20
+  snapOnStart: 1
 --- !u!1 &1467238257
 GameObject:
   m_ObjectHideFlags: 0
@@ -9681,14 +9713,26 @@ MonoBehaviour:
   yawPivot: {fileID: 1076692040}
   referenceCamera: {fileID: 330585545}
   cameraSwitcher: {fileID: 2137238320}
+  enableKeyboardPan: 1
+  moveSpeed: 10
+  fastMoveSpeed: 20
+  fastMoveKey: 304
   enableRightMousePan: 1
   mousePanSensitivity: 0.08
   blockMouseOverUI: 0
+  enableTouchPan: 1
+  touchPanSensitivity: 0.05
+  blockTouchOverUI: 1
+  maxTouchDelta: 100
   enableMobileButtonMove: 1
   mobileMoveSpeed: 25
   useCameraDirection: 1
   invertMouseHorizontal: 0
   invertMouseVertical: 0
+  invertTouchHorizontal: 0
+  invertTouchVertical: 0
+  enableSmoothMovement: 1
+  movementSmoothTime: 0.12
   showDebugLog: 1
 --- !u!1 &1505766869
 GameObject:
@@ -10790,7 +10834,7 @@ Transform:
   m_GameObject: {fileID: 1705757283}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -10}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -10815,7 +10859,7 @@ MonoBehaviour:
   m_StreamingVersion: 20170927
   m_Priority: 20
   m_StandbyUpdate: 2
-  m_LookAt: {fileID: 1076692040}
+  m_LookAt: {fileID: 0}
   m_Follow: {fileID: 0}
   m_Lens:
     FieldOfView: 55
@@ -10843,7 +10887,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1705757283}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e501d18bb52cf8c40b1853ca4904654f, type: 3}
   m_Name: 
@@ -11224,11 +11268,20 @@ MonoBehaviour:
   yawPivot: {fileID: 1076692040}
   pitchPivot: {fileID: 876149219}
   vcamTransform: {fileID: 1705757284}
-  defaultPitch: 40
-  defaultDistance: 9
+  cameraSwitcher: {fileID: 2137238320}
+  defaultPitch: 50
+  defaultDistance: 15
   pitchMin: 25
   pitchMax: 55
   minimumDistance: 3
+  enableMouseZoom: 1
+  enablePinchZoom: 1
+  minZoom: 5
+  maxZoom: 25
+  mouseZoomSensitivity: 3
+  pinchZoomSensitivity: 0.02
+  zoomSmoothSpeed: 10
+  blockZoomOverUI: 1
   lockYawRotation: 1
   fixedYaw: 0
   showDebugLog: 0
@@ -11690,7 +11743,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a4c630f8734e9240af492562273c1c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  target: {fileID: 203950320}
+  target: {fileID: 367505752}
   yawPivot: {fileID: 1076692040}
   panController: {fileID: 1494074041}
   followTarget: 0
@@ -13940,6 +13993,8 @@ SceneRoots:
   - {fileID: 231107822}
   - {fileID: 63580193}
   - {fileID: 203950320}
+  - {fileID: 1454660281}
+  - {fileID: 367505752}
   - {fileID: 533902658}
   - {fileID: 524864949}
   - {fileID: 527685898}
