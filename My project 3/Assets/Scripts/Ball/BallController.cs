@@ -122,11 +122,22 @@ public class BallController : MonoBehaviour
 
         running = false;
 
+        Debug.Log(
+            $"[Ball] StopShot BEFORE event " +
+            $"position={transform.position} " +
+            $"rotation={transform.eulerAngles}"
+        );
+
         SetIdle();
 
         OnShotStopped?.Invoke();
-    }
 
+        Debug.Log(
+            $"[Ball] StopShot AFTER event " +
+            $"position={transform.position} " +
+            $"rotation={transform.eulerAngles}"
+        );
+    }
     private void SetIdle()
     {
         if (rb == null) return;
