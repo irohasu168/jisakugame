@@ -4,18 +4,32 @@ using UnityEngine;
 public class DamageWallGimmick : MonoBehaviour
 {
     [Header("Damage")]
-    [SerializeField] private int damage = 10;
-    [SerializeField] private float damageCooldown = 0.3f;
+    [SerializeField, Min(0)]
+    private int damage = 10;
+
+    [SerializeField, Min(0f)]
+    private float damageCooldown = 0.5f;
 
     [Header("Physics Penalty")]
-    [SerializeField] private float velocityPenaltyRate = 0.35f;
-    [SerializeField] private float knockbackPower = 3f;
+    [SerializeField]
+    private bool enableVelocityPenalty = false;
+
+    [SerializeField, Range(0f, 1f)]
+    private float velocityPenaltyRate = 0.35f;
+
+    [SerializeField]
+    private bool enableKnockback = false;
+
+    [SerializeField, Min(0f)]
+    private float knockbackPower = 1.5f;
 
     [Header("Target")]
-    [SerializeField] private string ballTag = "Ball";
+    [SerializeField]
+    private string ballTag = "Ball";
 
     [Header("Debug")]
-    [SerializeField] private bool logHit = true;
+    [SerializeField]
+    private bool logHit = true;
 
     private float lastDamageTime = -999f;
 
@@ -24,7 +38,9 @@ public class DamageWallGimmick : MonoBehaviour
         Collider col = GetComponent<Collider>();
 
         if (col != null)
+        {
             col.isTrigger = true;
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -35,81 +51,151 @@ public class DamageWallGimmick : MonoBehaviour
     private void OnCollisionEnter(Collision collision)
     {
         if (collision == null)
+        {
             return;
+        }
 
-        TryDamage(collision.collider, collision, "Collision");
+        TryDamage(
+            collision.collider,
+            collision,
+            "Collision"
+        );
     }
 
-    private void TryDamage(Collider hitCollider, Collision collision, string hitType)
+    private void TryDamage(
+        Collider hitCollider,
+        Collision collision,
+        string hitType)
     {
         if (hitCollider == null)
+        {
             return;
+        }
+
+        PlayerHealth playerHealth =
+            hitCollider.GetComponentInParent<PlayerHealth>();
 
         bool isBall =
             hitCollider.CompareTag(ballTag) ||
-            hitCollider.GetComponentInParent<PlayerHealth>() != null;
+            (
+                playerHealth != null &&
+                hitCollider.attachedRigidbody != null
+            );
 
         if (!isBall)
         {
+            return;
+        }
+
+        if (playerHealth == null)
+        {
             if (logHit)
             {
-                Debug.Log($"[DamageWall] Ignore {hitCollider.name}. tag={hitCollider.tag}");
+                Debug.LogWarning(
+                    "[DamageWall] PlayerHealth not found: " +
+                    hitCollider.name,
+                    this
+                );
             }
 
             return;
         }
 
         if (Time.time - lastDamageTime < damageCooldown)
-            return;
-
-        PlayerHealth playerHealth =
-            hitCollider.GetComponentInParent<PlayerHealth>();
-
-        if (playerHealth == null)
         {
-            Debug.LogWarning($"[DamageWall] PlayerHealth not found on {hitCollider.name}");
             return;
         }
 
         Rigidbody rb = hitCollider.attachedRigidbody;
 
-        if (rb != null)
+        if (rb != null && !rb.isKinematic)
         {
-            rb.velocity *= velocityPenaltyRate;
-
-            Vector3 knockbackDir = Vector3.zero;
-
-            if (collision != null && collision.contacts.Length > 0)
-            {
-                knockbackDir = collision.contacts[0].normal;
-            }
-            else
-            {
-                Vector3 fromWallToBall = hitCollider.transform.position - transform.position;
-                fromWallToBall.y = 0f;
-
-                if (fromWallToBall.sqrMagnitude > 0.0001f)
-                {
-                    knockbackDir = fromWallToBall.normalized;
-                }
-            }
-
-            if (knockbackDir.sqrMagnitude > 0.0001f)
-            {
-                rb.AddForce(knockbackDir * knockbackPower, ForceMode.Impulse);
-            }
+            ApplyPhysicsPenalty(
+                rb,
+                hitCollider,
+                collision
+            );
         }
 
-        playerHealth.ApplyDamage(damage, "DamageWall");
+        playerHealth.ApplyDamage(
+            damage,
+            "DamageWall"
+        );
 
         lastDamageTime = Time.time;
 
         if (logHit)
         {
             Debug.Log(
-                $"[DamageWall] HitType={hitType}, Target={hitCollider.name}, Damage={damage}, " +
-                $"PlayerHP={playerHealth.CurrentHP}/{playerHealth.MaxHP}"
+                $"[DamageWall] Type={hitType}, " +
+                $"Target={hitCollider.name}, " +
+                $"Damage={damage}, " +
+                $"HP={playerHealth.CurrentHP}/" +
+                $"{playerHealth.MaxHP}",
+                this
             );
         }
+    }
+
+    private void ApplyPhysicsPenalty(
+        Rigidbody rb,
+        Collider hitCollider,
+        Collision collision)
+    {
+        if (enableVelocityPenalty)
+        {
+            rb.velocity *= Mathf.Clamp01(
+                velocityPenaltyRate
+            );
+        }
+
+        if (!enableKnockback || knockbackPower <= 0f)
+        {
+            return;
+        }
+
+        Vector3 knockbackDirection =
+            CalculateKnockbackDirection(
+                hitCollider,
+                collision
+            );
+
+        if (knockbackDirection.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        rb.AddForce(
+            knockbackDirection * knockbackPower,
+            ForceMode.Impulse
+        );
+    }
+
+    private Vector3 CalculateKnockbackDirection(
+        Collider hitCollider,
+        Collision collision)
+    {
+        if (collision != null && collision.contactCount > 0)
+        {
+            Vector3 normal =
+                collision.GetContact(0).normal;
+
+            if (normal.sqrMagnitude > 0.0001f)
+            {
+                return normal.normalized;
+            }
+        }
+
+        Vector3 direction =
+            hitCollider.bounds.center - transform.position;
+
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude <= 0.0001f)
+        {
+            return Vector3.zero;
+        }
+
+        return direction.normalized;
     }
 }

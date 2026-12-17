@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9640477795389e449bbc9a0e7819cbe6, type: 3}
   m_Name: StageConfig_Default
   m_EditorClassIdentifier: 
-  boxSize: {x: 140, y: 8, z: 180}
+  boxSize: {x: 140, y: 15, z: 180}
+  floorSurfaceY: -3.75
   wallThickness: 5
   wallVisualHeight: 6
   wallVisualThickness: 8
@@ -23,6 +24,12 @@ MonoBehaviour:
   gridZ: 55
   cellSize: {x: 1.5, y: 1.25, z: 1.5}
   gridPadding: {x: 1, y: 1, z: 1}
+  enable3DBlockPlacement: 1
+  maxBlockCount: 180
+  lowerLayerWeight: 1
+  middleLayerWeight: 0.8
+  upperLayerWeight: 0.6
+  extraSpawnSafeRadius: 2
   defaultDifficulty: 2
   difficultySettings:
   - difficulty: 0

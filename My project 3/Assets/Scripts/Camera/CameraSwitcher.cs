@@ -5,49 +5,31 @@ using UnityEngine;
 public class CameraSwitcher : MonoBehaviour
 {
     [Header("Cinemachine Virtual Cameras")]
-    [SerializeField]
-    private MonoBehaviour overviewCam;
-
-    [SerializeField]
-    private MonoBehaviour playerCam;
+    [SerializeField] private MonoBehaviour overviewCam;
+    [SerializeField] private MonoBehaviour playerCam;
 
     [Header("Overview")]
-    [SerializeField]
-    private OverviewCameraController overviewController;
-
-    [SerializeField]
-    private OverviewCameraPanController overviewPanController;
-
-    [SerializeField]
-    private OverviewPivotFollower overviewPivotFollower;
-
-    [SerializeField]
-    private OverviewCameraCollision overviewCameraCollision;
-
-    [SerializeField]
-    private CameraBoundsLimiter overviewBoundsLimiter;
+    [SerializeField] private OverviewCameraController overviewController;
+    [SerializeField] private OverviewCameraPanController overviewPanController;
+    [SerializeField] private OverviewPivotFollower overviewPivotFollower;
+    [SerializeField] private OverviewCameraCollision overviewCameraCollision;
+    [SerializeField] private CameraBoundsLimiter overviewBoundsLimiter;
 
     [Header("Player")]
-    [SerializeField]
-    private PlayerCameraLookController playerCameraLookController;
+    [SerializeField] private PlayerCameraLookController playerCameraLookController;
 
     [Header("Priorities")]
-    [SerializeField]
-    private int activePriority = 20;
-
-    [SerializeField]
-    private int inactivePriority = 10;
+    [SerializeField] private int activePriority = 20;
+    [SerializeField] private int inactivePriority = 10;
 
     [Header("Start")]
-    [SerializeField]
-    private bool startWithOverview = true;
+    [SerializeField] private bool startWithOverview = true;
 
     [SerializeField, Min(0)]
     private int initializationWaitFrames = 2;
 
     [Header("Debug")]
-    [SerializeField]
-    private bool showDebugLog = true;
+    [SerializeField] private bool showDebugLog = true;
 
     private PropertyInfo overviewPriorityProperty;
     private PropertyInfo playerPriorityProperty;
@@ -66,13 +48,13 @@ public class CameraSwitcher : MonoBehaviour
 
     private void Awake()
     {
+        FindMissingReferences();
+
         overviewPriorityProperty =
             GetPriorityProperty(overviewCam);
 
         playerPriorityProperty =
             GetPriorityProperty(playerCam);
-
-        FindMissingReferences();
 
         DisableAllCameraControllers();
     }
@@ -149,7 +131,7 @@ public class CameraSwitcher : MonoBehaviour
 
         if (overviewPanController != null)
         {
-            overviewPanController.StopMobileMovement();
+            overviewPanController.StopAllMovement();
             overviewPanController.enabled = false;
         }
 
@@ -190,6 +172,11 @@ public class CameraSwitcher : MonoBehaviour
             playerCameraLookController.enabled = false;
         }
 
+        if (overviewPanController != null)
+        {
+            overviewPanController.StopAllMovement();
+        }
+
         if (overviewController != null)
         {
             overviewController.enabled = true;
@@ -216,7 +203,7 @@ public class CameraSwitcher : MonoBehaviour
         if (overviewPanController != null)
         {
             overviewPanController.enabled = true;
-            overviewPanController.StopMobileMovement();
+            overviewPanController.StopAllMovement();
         }
 
         SetPriority(
@@ -254,7 +241,7 @@ public class CameraSwitcher : MonoBehaviour
 
         if (overviewPanController != null)
         {
-            overviewPanController.StopMobileMovement();
+            overviewPanController.StopAllMovement();
             overviewPanController.enabled = false;
         }
 
@@ -323,6 +310,40 @@ public class CameraSwitcher : MonoBehaviour
         else
         {
             SwitchToOverview();
+        }
+    }
+
+    public void ResetOverviewCamera()
+    {
+        if (!isInitialized ||
+            isSwitching ||
+            !isOverviewActive)
+        {
+            return;
+        }
+
+        if (overviewPanController != null)
+        {
+            overviewPanController.StopAllMovement();
+        }
+
+        if (overviewPivotFollower != null)
+        {
+            overviewPivotFollower.SetFollowEnabled(false);
+            overviewPivotFollower.SnapToTarget();
+        }
+
+        if (overviewController != null)
+        {
+            overviewController.ResetOverviewView();
+        }
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                "[CameraSwitcher] Overview camera reset.",
+                this
+            );
         }
     }
 

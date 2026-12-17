@@ -4,40 +4,98 @@ using UnityEngine;
 public class SlowZoneGimmick : MonoBehaviour
 {
     [Header("Slow")]
-    [SerializeField] private float slowRate = 0.55f;
-    [SerializeField] private float minSpeed = 1.5f;
+    [SerializeField, Range(0f, 1f)]
+    private float slowRate = 0.55f;
+
+    [SerializeField, Min(0f)]
+    private float minSpeed = 1.5f;
 
     [Header("Target")]
-    [SerializeField] private string ballTag = "Ball";
+    [SerializeField]
+    private string ballTag = "Ball";
+
+    [Header("Debug")]
+    [SerializeField]
+    private bool logSlow = true;
 
     private void Reset()
     {
         Collider col = GetComponent<Collider>();
-        col.isTrigger = true;
+
+        if (col != null)
+        {
+            col.isTrigger = true;
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag(ballTag))
+        if (other == null)
+        {
             return;
+        }
+
+        if (!IsBall(other))
+        {
+            return;
+        }
 
         Rigidbody rb = other.attachedRigidbody;
 
-        if (rb == null)
+        if (rb == null || rb.isKinematic)
+        {
             return;
+        }
 
+        ApplySlow(rb);
+    }
+
+    private bool IsBall(Collider other)
+    {
+        if (other.CompareTag(ballTag))
+        {
+            return true;
+        }
+
+        Rigidbody rb = other.attachedRigidbody;
+
+        return rb != null && rb.CompareTag(ballTag);
+    }
+
+    private void ApplySlow(Rigidbody rb)
+    {
         Vector3 velocity = rb.velocity;
 
-        if (velocity.sqrMagnitude <= 0.0001f)
+        float originalSpeed = velocity.magnitude;
+
+        if (originalSpeed <= 0.0001f)
+        {
             return;
+        }
 
-        velocity *= slowRate;
+        float rate = Mathf.Clamp01(slowRate);
 
-        if (velocity.magnitude < minSpeed)
-            velocity = velocity.normalized * minSpeed;
+        float slowedSpeed = originalSpeed * rate;
 
-        rb.velocity = velocity;
+        float targetSpeed = Mathf.Min(
+            originalSpeed,
+            Mathf.Max(minSpeed, slowedSpeed)
+        );
 
-        Debug.Log($"[SlowZone] Slowed ball. speed={rb.velocity.magnitude:F2}");
+        if (targetSpeed >= originalSpeed)
+        {
+            return;
+        }
+
+        rb.velocity = velocity.normalized * targetSpeed;
+
+        if (logSlow)
+        {
+            Debug.Log(
+                $"[SlowZone] Before={originalSpeed:F2}, " +
+                $"After={targetSpeed:F2}",
+                this
+            );
+        }
     }
 }

@@ -4,23 +4,12 @@ using UnityEngine;
 public class TrapManager : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField]
-    private TurnController turn;
-
-    [SerializeField]
-    private StageConfig config;
-
-    [SerializeField]
-    private Transform stageRoot;
-
-    [SerializeField]
-    private Transform playerTransform;
-
-    [SerializeField]
-    private Transform playerSpawn;
-
-    [SerializeField]
-    private GameObject trapWallPrefab;
+    [SerializeField] private TurnController turn;
+    [SerializeField] private StageConfig config;
+    [SerializeField] private Transform stageRoot;
+    [SerializeField] private Transform playerTransform;
+    [SerializeField] private Transform playerSpawn;
+    [SerializeField] private GameObject trapWallPrefab;
 
     [Header("Trap Settings")]
     [SerializeField, Min(1)]
@@ -48,6 +37,27 @@ public class TrapManager : MonoBehaviour
     [SerializeField, Min(1)]
     private int maxSpawnAttempts = 30;
 
+    [Header("3D Spawn")]
+    [SerializeField]
+    private bool enable3DSpawn = true;
+
+    [SerializeField, Min(0f)]
+    private float floorClearance = 1f;
+
+    [SerializeField, Min(0f)]
+    private float ceilingClearance = 1f;
+
+    [Header("Overlap Check")]
+    [SerializeField]
+    private LayerMask blockingLayers = ~0;
+
+    [SerializeField]
+    private Vector3 trapHalfExtents =
+        new Vector3(0.6f, 0.6f, 0.6f);
+
+    [SerializeField, Min(0f)]
+    private float overlapPadding = 0.1f;
+
     [Header("Startup Safety")]
     [SerializeField]
     private bool allowSpawnOnStart = false;
@@ -55,7 +65,6 @@ public class TrapManager : MonoBehaviour
     [SerializeField, Min(0f)]
     private float spawnEnableDelay = 1f;
 
-    [Tooltip("ゲーム開始後、指定回数のターン終了まではトラップを生成しません。")]
     [SerializeField, Min(0)]
     private int blockedTurnEndCount = 1;
 
@@ -63,7 +72,8 @@ public class TrapManager : MonoBehaviour
     [SerializeField]
     private bool showDebugLog = true;
 
-    private readonly List<(GameObject go, int life)> traps = new();
+    private readonly List<(GameObject go, int life)> traps =
+        new List<(GameObject go, int life)>();
 
     private bool isSpawnEnabled;
     private float spawnEnableTime;
@@ -95,16 +105,8 @@ public class TrapManager : MonoBehaviour
 
         if (turn != null)
         {
-            // 二重登録を防止する
             turn.OnTurnEnded -= HandleTurnEnded;
             turn.OnTurnEnded += HandleTurnEnded;
-        }
-        else if (showDebugLog)
-        {
-            Debug.LogWarning(
-                "[Trap] TurnControllerが見つかりません。",
-                this
-            );
         }
     }
 
@@ -128,18 +130,15 @@ public class TrapManager : MonoBehaviour
     {
         receivedTurnEndCount++;
 
-        // 既存トラップの寿命は毎ターン更新する
         UpdateTrapLifetimes();
 
-        // ゲーム開始直後の指定回数は生成しない
         if (receivedTurnEndCount <= blockedTurnEndCount)
         {
             if (showDebugLog)
             {
                 Debug.Log(
                     $"[Trap] Startup turn blocked. " +
-                    $"TurnEnd={receivedTurnEndCount}/" +
-                    $"{blockedTurnEndCount}",
+                    $"Turn={receivedTurnEndCount}",
                     this
                 );
             }
@@ -149,14 +148,6 @@ public class TrapManager : MonoBehaviour
 
         if (!CanSpawnNow())
         {
-            if (showDebugLog)
-            {
-                Debug.Log(
-                    "[Trap] Spawning is currently disabled.",
-                    this
-                );
-            }
-
             return;
         }
 
@@ -166,14 +157,12 @@ public class TrapManager : MonoBehaviour
         }
 
         if (!TryFindSafeSpawnPosition(
-                out Vector3 spawnPosition))
+            out Vector3 spawnPosition))
         {
             if (showDebugLog)
             {
                 Debug.LogWarning(
-                    "[Trap] プレイヤーとリスポーン地点から" +
-                    "十分に離れた生成位置が見つからなかったため、" +
-                    "このターンの生成を中止しました。",
+                    "[Trap] 安全な生成位置が見つかりません。",
                     this
                 );
             }
@@ -184,19 +173,16 @@ public class TrapManager : MonoBehaviour
         GameObject trap = Instantiate(
             trapWallPrefab,
             spawnPosition,
-            Quaternion.identity,
+            stageRoot.rotation,
             stageRoot
         );
 
-        traps.Add(
-            (trap, trapLifeTurns)
-        );
+        traps.Add((trap, trapLifeTurns));
 
         if (showDebugLog)
         {
             Debug.Log(
-                $"[Trap] Spawned wall trap at " +
-                $"{spawnPosition}. " +
+                $"[Trap] Spawned at {spawnPosition}. " +
                 $"Count={traps.Count}/{maxTraps}",
                 trap
             );
@@ -205,53 +191,20 @@ public class TrapManager : MonoBehaviour
 
     private bool CanSpawnNow()
     {
-        if (!isSpawnEnabled)
-        {
-            return false;
-        }
-
-        if (Time.unscaledTime < spawnEnableTime)
-        {
-            return false;
-        }
-
-        return true;
+        return isSpawnEnabled &&
+               Time.unscaledTime >= spawnEnableTime;
     }
 
     private bool CanCreateTrap()
     {
-        if (trapWallPrefab == null)
+        if (trapWallPrefab == null ||
+            stageRoot == null ||
+            config == null)
         {
             if (showDebugLog)
             {
                 Debug.LogWarning(
-                    "[Trap] Trap Wall Prefabが未設定です。",
-                    this
-                );
-            }
-
-            return false;
-        }
-
-        if (stageRoot == null)
-        {
-            if (showDebugLog)
-            {
-                Debug.LogWarning(
-                    "[Trap] Stage Rootが未設定です。",
-                    this
-                );
-            }
-
-            return false;
-        }
-
-        if (config == null)
-        {
-            if (showDebugLog)
-            {
-                Debug.LogWarning(
-                    "[Trap] Stage Configが未設定です。",
+                    "[Trap] 必要な参照が未設定です。",
                     this
                 );
             }
@@ -265,17 +218,11 @@ public class TrapManager : MonoBehaviour
             if (showDebugLog)
             {
                 Debug.LogWarning(
-                    "[Trap] Player TransformとPlayer Spawnが" +
-                    "両方とも未設定です。生成を中止します。",
+                    "[Trap] PlayerとSpawnが未設定です。",
                     this
                 );
             }
 
-            return false;
-        }
-
-        if (maxTraps <= 0)
-        {
             return false;
         }
 
@@ -284,12 +231,9 @@ public class TrapManager : MonoBehaviour
 
     private void UpdateTrapLifetimes()
     {
-        for (int i = traps.Count - 1;
-             i >= 0;
-             i--)
+        for (int i = traps.Count - 1; i >= 0; i--)
         {
-            (GameObject go, int life) trap =
-                traps[i];
+            var trap = traps[i];
 
             if (trap.go == null)
             {
@@ -318,10 +262,19 @@ public class TrapManager : MonoBehaviour
              attempt < maxSpawnAttempts;
              attempt++)
         {
-            Vector3 candidate =
-                FindSpawnPosInsideBox();
+            Vector3 candidate = FindSpawnPosInsideBox();
 
             if (!IsOutsideAllSafeAreas(candidate))
+            {
+                continue;
+            }
+
+            if (!IsInsideStageBounds(candidate))
+            {
+                continue;
+            }
+
+            if (HasBlockingCollider(candidate))
             {
                 continue;
             }
@@ -335,25 +288,23 @@ public class TrapManager : MonoBehaviour
     }
 
     private bool IsOutsideAllSafeAreas(
-        Vector3 candidateWorldPosition)
+        Vector3 candidate)
     {
         float requiredRadius =
             safeRadius + blockExtraRadius;
 
-        // 現在のプレイヤー位置を避ける
         if (playerTransform != null &&
             IsInsideSafeArea(
-                candidateWorldPosition,
+                candidate,
                 playerTransform.position,
                 requiredRadius))
         {
             return false;
         }
 
-        // リスポーン地点を常に避ける
         if (playerSpawn != null &&
             IsInsideSafeArea(
-                candidateWorldPosition,
+                candidate,
                 playerSpawn.position,
                 requiredRadius))
         {
@@ -364,29 +315,118 @@ public class TrapManager : MonoBehaviour
     }
 
     private bool IsInsideSafeArea(
-        Vector3 candidatePosition,
-        Vector3 safeAreaCenter,
-        float requiredRadius)
+        Vector3 candidate,
+        Vector3 center,
+        float radius)
     {
-        // 高さの違いを無視してXZ平面で判定する
-        Vector2 candidateXZ =
-            new Vector2(
-                candidatePosition.x,
-                candidatePosition.z
-            );
+        Vector2 candidateXZ = new Vector2(
+            candidate.x,
+            candidate.z
+        );
 
-        Vector2 centerXZ =
-            new Vector2(
-                safeAreaCenter.x,
-                safeAreaCenter.z
-            );
-
-        float requiredRadiusSquared =
-            requiredRadius * requiredRadius;
+        Vector2 centerXZ = new Vector2(
+            center.x,
+            center.z
+        );
 
         return Vector2.SqrMagnitude(
             candidateXZ - centerXZ
-        ) < requiredRadiusSquared;
+        ) < radius * radius;
+    }
+
+    private bool IsInsideStageBounds(Vector3 worldPosition)
+    {
+        Vector3 localPosition =
+            stageRoot.InverseTransformPoint(worldPosition);
+
+        Vector3 halfSize = config.boxSize * 0.5f;
+
+        float requiredX =
+            Mathf.Abs(trapHalfExtents.x) + wallPadding;
+
+        float requiredZ =
+            Mathf.Abs(trapHalfExtents.z) + wallPadding;
+
+        if (Mathf.Abs(localPosition.x) >
+            halfSize.x - requiredX)
+        {
+            return false;
+        }
+
+        if (Mathf.Abs(localPosition.z) >
+            halfSize.z - requiredZ)
+        {
+            return false;
+        }
+
+        float floorY =
+            config.floorSurfaceY;
+
+        float ceilingY =
+            floorY + config.boxSize.y;
+
+        float minimumY =
+            floorY + floorClearance +
+            Mathf.Abs(trapHalfExtents.y);
+
+        float maximumY =
+            ceilingY - ceilingClearance -
+            Mathf.Abs(trapHalfExtents.y);
+
+        return localPosition.y >= minimumY &&
+               localPosition.y <= maximumY;
+    }
+
+    private bool HasBlockingCollider(Vector3 worldPosition)
+    {
+        Vector3 halfExtents = new Vector3(
+            Mathf.Abs(trapHalfExtents.x),
+            Mathf.Abs(trapHalfExtents.y),
+            Mathf.Abs(trapHalfExtents.z)
+        );
+
+        halfExtents += Vector3.one * overlapPadding;
+
+        Vector3 worldHalfExtents =
+            Vector3.Scale(
+                halfExtents,
+                AbsVector(stageRoot.lossyScale)
+            );
+
+        Collider[] overlaps = Physics.OverlapBox(
+            worldPosition,
+            worldHalfExtents,
+            stageRoot.rotation,
+            blockingLayers,
+            QueryTriggerInteraction.Collide
+        );
+
+        foreach (Collider col in overlaps)
+        {
+            if (col == null)
+            {
+                continue;
+            }
+
+            if (col.transform.IsChildOf(transform) &&
+                col.isTrigger)
+            {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private Vector3 AbsVector(Vector3 value)
+    {
+        return new Vector3(
+            Mathf.Abs(value.x),
+            Mathf.Abs(value.y),
+            Mathf.Abs(value.z)
+        );
     }
 
     private Vector3 FindSpawnPosInsideBox()
@@ -403,20 +443,9 @@ public class TrapManager : MonoBehaviour
             size.z * 0.5f - wallPadding
         );
 
-        float minimumY =
-            Mathf.Min(yMin, yMax);
-
-        float maximumY =
-            Mathf.Max(yMin, yMax);
-
         float localX = Random.Range(
             -halfWidth,
             halfWidth
-        );
-
-        float localY = Random.Range(
-            minimumY,
-            maximumY
         );
 
         float localZ = Random.Range(
@@ -424,16 +453,40 @@ public class TrapManager : MonoBehaviour
             halfDepth
         );
 
-        Vector3 localPosition =
-            new Vector3(
-                localX,
-                localY,
-                localZ
-            );
+        float minimumY;
+        float maximumY;
 
-        // Stage Rootを基準とした座標へ変換する
+        if (enable3DSpawn)
+        {
+            minimumY =
+                config.floorSurfaceY +
+                floorClearance +
+                Mathf.Abs(trapHalfExtents.y);
+
+            maximumY =
+                config.floorSurfaceY +
+                size.y -
+                ceilingClearance -
+                Mathf.Abs(trapHalfExtents.y);
+        }
+        else
+        {
+            minimumY = Mathf.Min(yMin, yMax);
+            maximumY = Mathf.Max(yMin, yMax);
+        }
+
+        if (maximumY < minimumY)
+        {
+            maximumY = minimumY;
+        }
+
+        float localY = Random.Range(
+            minimumY,
+            maximumY
+        );
+
         return stageRoot.TransformPoint(
-            localPosition
+            new Vector3(localX, localY, localZ)
         );
     }
 
@@ -443,28 +496,11 @@ public class TrapManager : MonoBehaviour
 
         spawnEnableTime =
             Time.unscaledTime + spawnEnableDelay;
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                $"[Trap] Spawning enabled. " +
-                $"Delay={spawnEnableDelay:F2}s",
-                this
-            );
-        }
     }
 
     public void DisableTrapSpawning()
     {
         isSpawnEnabled = false;
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                "[Trap] Spawning disabled.",
-                this
-            );
-        }
     }
 
     public void ResetTrapManager()
@@ -478,51 +514,30 @@ public class TrapManager : MonoBehaviour
 
     public void ClearAllTraps()
     {
-        for (int i = traps.Count - 1;
-             i >= 0;
-             i--)
+        for (int i = traps.Count - 1; i >= 0; i--)
         {
             if (traps[i].go != null)
             {
+                traps[i].go.SetActive(false);
                 Destroy(traps[i].go);
             }
         }
 
         traps.Clear();
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                "[Trap] All traps cleared.",
-                this
-            );
-        }
     }
 
-    public void SetPlayerTransform(
-        Transform newPlayerTransform)
+    public void SetPlayerTransform(Transform newPlayerTransform)
     {
-        playerTransform =
-            newPlayerTransform;
+        playerTransform = newPlayerTransform;
     }
 
-    public void SetPlayerSpawn(
-        Transform newPlayerSpawn)
+    public void SetPlayerSpawn(Transform newPlayerSpawn)
     {
-        playerSpawn =
-            newPlayerSpawn;
+        playerSpawn = newPlayerSpawn;
     }
 
     public void ResetStartupTurnCounter()
     {
         receivedTurnEndCount = 0;
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                "[Trap] Startup turn counter reset.",
-                this
-            );
-        }
     }
 }
