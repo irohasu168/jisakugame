@@ -1293,8 +1293,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9610bca7ebe01074baa96c51624f9d02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  shotSpeedMultiplier: 1
-  maxLaunchSpeed: 45
+  shotSpeedMultiplier: 2
+  maxLaunchSpeed: 90
   minShotTime: 0.5
   maxShotTime: 12
   stopSpeedThreshold: 0.2
@@ -10054,18 +10054,18 @@ MonoBehaviour:
   referenceCamera: {fileID: 330585545}
   cameraSwitcher: {fileID: 2137238320}
   enableKeyboardPan: 1
-  moveSpeed: 10
-  fastMoveSpeed: 20
+  moveSpeed: 18
+  fastMoveSpeed: 32
   fastMoveKey: 304
   enableRightMousePan: 1
   mousePanSensitivity: 0.08
   blockMouseOverUI: 0
   enableTouchPan: 1
-  touchPanSensitivity: 0.05
+  touchPanSensitivity: 0.08
   blockTouchOverUI: 1
   maxTouchDelta: 100
   enableMobileButtonMove: 1
-  mobileMoveSpeed: 25
+  mobileMoveSpeed: 35
   useCameraDirection: 1
   invertMouseHorizontal: 0
   invertMouseVertical: 0
