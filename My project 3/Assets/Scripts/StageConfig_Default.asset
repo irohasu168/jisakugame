@@ -12,30 +12,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9640477795389e449bbc9a0e7819cbe6, type: 3}
   m_Name: StageConfig_Default
   m_EditorClassIdentifier: 
-  boxSize: {x: 140, y: 15, z: 180}
+  boxSize: {x: 80, y: 25, z: 75}
   floorSurfaceY: -3.75
   wallThickness: 5
   wallVisualHeight: 6
   wallVisualThickness: 8
   wallColliderHeight: 80
   wallColliderThickness: 8
-  gridX: 45
-  gridY: 6
-  gridZ: 55
+  gridX: 50
+  gridY: 13
+  gridZ: 45
   cellSize: {x: 1.5, y: 1.25, z: 1.5}
-  gridPadding: {x: 1, y: 1, z: 1}
+  gridPadding: {x: 2, y: 2, z: 2}
   enable3DBlockPlacement: 1
-  maxBlockCount: 180
+  maxBlockCount: 400
   lowerLayerWeight: 1
   middleLayerWeight: 0.8
   upperLayerWeight: 0.6
-  extraSpawnSafeRadius: 2
+  extraSpawnSafeRadius: 0
   defaultDifficulty: 2
   difficultySettings:
   - difficulty: 0
-    blockFillRate: 0.008
+    blockFillRate: 0.006
     breakableBlockRate: 0.5
-    safeRadius: 40
+    safeRadius: 3
     mineFillRate: 0.02
     mineMaxCount: 2
     mineMinDistanceFromSpawn: 50
@@ -43,9 +43,9 @@ MonoBehaviour:
     rescueMaxCount: 2
     rescueMinDistanceFromSpawn: 50
   - difficulty: 1
-    blockFillRate: 0.012
+    blockFillRate: 0.01
     breakableBlockRate: 0.4
-    safeRadius: 35
+    safeRadius: 3
     mineFillRate: 0.03
     mineMaxCount: 3
     mineMinDistanceFromSpawn: 45
@@ -53,9 +53,9 @@ MonoBehaviour:
     rescueMaxCount: 2
     rescueMinDistanceFromSpawn: 50
   - difficulty: 2
-    blockFillRate: 0.016
+    blockFillRate: 0.014
     breakableBlockRate: 0.3
-    safeRadius: 30
+    safeRadius: 3
     mineFillRate: 0.05
     mineMaxCount: 4
     mineMinDistanceFromSpawn: 40
@@ -63,9 +63,9 @@ MonoBehaviour:
     rescueMaxCount: 2
     rescueMinDistanceFromSpawn: 45
   - difficulty: 3
-    blockFillRate: 0.022
+    blockFillRate: 0.02
     breakableBlockRate: 0.2
-    safeRadius: 25
+    safeRadius: 3
     mineFillRate: 0.08
     mineMaxCount: 6
     mineMinDistanceFromSpawn: 35

@@ -3,119 +3,141 @@ using UnityEngine;
 public class BossStageController : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private DungeonManager dungeonManager;
-    [SerializeField] private MidBossController bossController;
+    [SerializeField]
+    private DungeonManager dungeonManager;
+
+    [SerializeField]
+    private MidBossController bossController;
 
     [Header("Boss Objects")]
-    [SerializeField] private Transform bossRoot;
-    [SerializeField] private GameObject bossVisualRoot;
+    [SerializeField]
+    private GameObject bossRoot;
+
+    [SerializeField]
+    private GameObject bossVisualRoot;
 
     [Header("Spawn")]
-    [SerializeField] private Transform bossSpawnPoint;
-    [SerializeField] private Vector3 fallbackBossSpawnPosition = new Vector3(0f, -3f, 5f);
+    [SerializeField]
+    private Transform bossSpawnPoint;
 
-    [Header("Auto Collected Parts")]
-    [SerializeField] private Renderer[] bossRenderers;
-    [SerializeField] private Collider[] bossColliders;
+    [SerializeField]
+    private Vector3 fallbackBossSpawnPosition =
+        new Vector3(0f, -3f, 5f);
+
+    private Renderer[] bossRenderers;
+    private Collider[] bossColliders;
+
+    private bool bossStageActive;
 
     private void Awake()
     {
         if (dungeonManager == null)
-            dungeonManager = FindFirstObjectByType<DungeonManager>();
+        {
+            dungeonManager =
+                FindObjectOfType<DungeonManager>();
+        }
 
         if (bossController == null)
-            bossController = FindFirstObjectByType<MidBossController>();
+        {
+            bossController =
+                GetComponentInChildren<MidBossController>(true);
+        }
 
         if (bossRoot == null && bossController != null)
-            bossRoot = bossController.transform;
+        {
+            bossRoot = bossController.gameObject;
+        }
 
-        CollectBossParts();
-    }
+        if (bossRoot != null)
+        {
+            bossRenderers =
+                bossRoot.GetComponentsInChildren<Renderer>(true);
 
-    private void Start()
-    {
+            bossColliders =
+                bossRoot.GetComponentsInChildren<Collider>(true);
+        }
+
         SetBossStageActive(false);
-    }
-
-    private void CollectBossParts()
-    {
-        Transform searchRoot = bossRoot;
-
-        if (bossVisualRoot != null)
-            searchRoot = bossVisualRoot.transform;
-
-        if (searchRoot == null)
-            return;
-
-        bossRenderers = searchRoot.GetComponentsInChildren<Renderer>(true);
-        bossColliders = searchRoot.GetComponentsInChildren<Collider>(true);
     }
 
     public void RefreshVisibility()
     {
-        bool isBossStage =
-            dungeonManager != null &&
+        if (dungeonManager == null)
+        {
+            return;
+        }
+
+        bool shouldBeActive =
             dungeonManager.IsCurrentBossStage;
 
-        if (isBossStage)
-        {
-            MoveBossToSpawnPosition();
-
-            if (bossController != null)
-                bossController.ResetBoss();
-
-            SetBossStageActive(true);
-
-            Debug.Log("[BossStageController] Boss enabled for boss stage.");
-        }
-        else
+        if (!shouldBeActive)
         {
             SetBossStageActive(false);
-
-            Debug.Log("[BossStageController] Boss disabled for normal stage.");
+            return;
         }
+
+        SetBossStageActive(false);
+
+        MoveBossToSpawnPosition();
+
+        if (bossController != null)
+        {
+            bossController.ResetBoss();
+        }
+
+        SetBossStageActive(true);
     }
 
     private void MoveBossToSpawnPosition()
     {
         if (bossRoot == null)
+        {
             return;
+        }
 
-        Vector3 spawnPos =
+        Vector3 position =
             bossSpawnPoint != null
                 ? bossSpawnPoint.position
                 : fallbackBossSpawnPosition;
 
-        bossRoot.position = spawnPos;
-        bossRoot.rotation = Quaternion.identity;
+        bossRoot.transform.position = position;
     }
 
     private void SetBossStageActive(bool active)
     {
+        bossStageActive = active;
+
+        if (bossController != null)
+        {
+            bossController.enabled = true;
+            bossController.SetBossStageActive(active);
+        }
+
         if (bossVisualRoot != null)
+        {
             bossVisualRoot.SetActive(active);
+        }
 
         if (bossRenderers != null)
         {
-            foreach (Renderer r in bossRenderers)
+            foreach (Renderer renderer in bossRenderers)
             {
-                if (r != null)
-                    r.enabled = active;
+                if (renderer != null)
+                {
+                    renderer.enabled = active;
+                }
             }
         }
 
         if (bossColliders != null)
         {
-            foreach (Collider c in bossColliders)
+            foreach (Collider collider in bossColliders)
             {
-                if (c != null)
-                    c.enabled = active;
+                if (collider != null)
+                {
+                    collider.enabled = active;
+                }
             }
         }
-
-        // MidBossController自体は残しておく。
-        // StageClearManagerのイベント購読を壊さないため。
-        if (bossController != null)
-            bossController.enabled = true;
     }
 }

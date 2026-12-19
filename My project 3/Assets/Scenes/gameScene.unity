@@ -1298,7 +1298,7 @@ MonoBehaviour:
   minShotTime: 0.5
   maxShotTime: 12
   stopSpeedThreshold: 0.2
-  maxBounces: 50
+  maxBounces: 18
   forceEndKey: 289
   logState: 1
   ballVisibility: {fileID: 0}
@@ -1515,11 +1515,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1980792088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 25, y: -175}
-  m_SizeDelta: {x: 250, y: 35}
-  m_Pivot: {x: 0, y: 1}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -80, y: -80}
+  m_SizeDelta: {x: 250, y: 40}
+  m_Pivot: {x: 1, y: 1}
 --- !u!114 &220875324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2099,7 +2099,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: -20}
-  m_SizeDelta: {x: 650, y: 90}
+  m_SizeDelta: {x: 520, y: 75}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &292081431
 MonoBehaviour:
@@ -2169,8 +2169,6 @@ MonoBehaviour:
   bossVisualRoot: {fileID: 137666059}
   bossSpawnPoint: {fileID: 599337435}
   fallbackBossSpawnPosition: {x: 0, y: -3, z: 5}
-  bossRenderers: []
-  bossColliders: []
 --- !u!1 &317062702
 GameObject:
   m_ObjectHideFlags: 0
@@ -2900,11 +2898,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1980792088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 25, y: -135}
-  m_SizeDelta: {x: 250, y: 35}
-  m_Pivot: {x: 0, y: 1}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 80, y: -80}
+  m_SizeDelta: {x: 250, y: 40}
+  m_Pivot: {x: 1, y: 1}
 --- !u!114 &439574804
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4041,10 +4039,12 @@ MonoBehaviour:
   shooter: {fileID: 781478453}
   aimIndicator: {fileID: 1123045186}
   turn: {fileID: 481971141}
+  referenceCamera: {fileID: 0}
   maxDragPixels: 300
   minDragPixels: 15
   maxPower: 20
   invertDrag: 1
+  useCameraDirection: 1
   enableMouse: 1
   enableTouch: 1
   blockInputOverUI: 1
@@ -5275,8 +5275,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -240, y: 90}
-  m_SizeDelta: {x: 180, y: 60}
+  m_AnchoredPosition: {x: -180, y: 100}
+  m_SizeDelta: {x: 120, y: 90}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &823887711
 MonoBehaviour:
@@ -6335,11 +6335,11 @@ RectTransform:
   - {fileID: 147685552}
   m_Father: {fileID: 1980792088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20, y: -220}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 60, y: -50}
   m_SizeDelta: {x: 350, y: 70}
-  m_Pivot: {x: 0.5, y: 1}
+  m_Pivot: {x: 0, y: 0}
 --- !u!114 &928702691
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6392,8 +6392,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -70, y: 90}
-  m_SizeDelta: {x: 160, y: 60}
+  m_AnchoredPosition: {x: -40, y: 100}
+  m_SizeDelta: {x: 120, y: 90}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &945083720
 MonoBehaviour:
@@ -7115,10 +7115,12 @@ MonoBehaviour:
   shooter: {fileID: 781478453}
   aimIndicator: {fileID: 1123045186}
   turn: {fileID: 481971141}
+  referenceCamera: {fileID: 0}
   maxDragPixels: 300
   minDragPixels: 15
   maxPower: 60
   invertDrag: 1
+  useCameraDirection: 1
   enableMouse: 1
   enableTouch: 1
   blockInputOverUI: 1
@@ -8129,8 +8131,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -10, y: 165}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -30, y: 375}
+  m_SizeDelta: {x: 160, y: 45}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1211308572
 MonoBehaviour:
@@ -8179,8 +8181,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 35
-  m_fontSizeBase: 35
+  m_fontSize: 45
+  m_fontSizeBase: 45
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 0
@@ -8441,11 +8443,11 @@ RectTransform:
   - {fileID: 277259880}
   m_Father: {fileID: 1980792088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: -30, y: 110}
+  m_SizeDelta: {x: 300, y: 70}
+  m_Pivot: {x: 1, y: 0.5}
 --- !u!1 &1254815824
 GameObject:
   m_ObjectHideFlags: 0
@@ -10509,7 +10511,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1601808296
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10933,8 +10935,8 @@ MonoBehaviour:
     type: 3}
   trapLifeTurns: 2
   maxTraps: 3
-  safeRadius: 6
-  blockExtraRadius: 2
+  safeRadius: 3
+  blockExtraRadius: 1
   wallPadding: 1
   yMin: -1
   yMax: 1
@@ -12250,12 +12252,12 @@ MonoBehaviour:
   stageGenerator: {fileID: 89850271}
   difficultyManager: {fileID: 845514386}
   turnController: {fileID: 481971141}
-  bossStageGimmickController: {fileID: 0}
-  playerHealth: {fileID: 0}
+  bossStageGimmickController: {fileID: 1272564951}
+  playerHealth: {fileID: 203950324}
   currentDungeonDifficulty: 2
   dungeonSeed: 1000
   startDungeonOnStart: 0
-  blockClearTracker: {fileID: 0}
+  blockClearTracker: {fileID: 2125946993}
   plans:
   - dungeonDifficulty: 0
     stages:
@@ -12385,8 +12387,8 @@ MonoBehaviour:
     - stageNumber: 10
       stageDifficulty: 3
       isBossStage: 1
-  allyBonusApplier: {fileID: 0}
-  bossStageController: {fileID: 0}
+  allyBonusApplier: {fileID: 867127320}
+  bossStageController: {fileID: 310469335}
   avoidClearedDungeonSeeds: 1
   randomSeedMin: 10000
   randomSeedMax: 999999
@@ -12564,8 +12566,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 20, y: -35}
-  m_SizeDelta: {x: 40, y: 250}
+  m_AnchoredPosition: {x: 60, y: 10}
+  m_SizeDelta: {x: 50, y: 240}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1899600662
 MonoBehaviour:
@@ -12922,10 +12924,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1980792088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 25, y: -90}
-  m_SizeDelta: {x: 350, y: 35}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 160, y: 300}
+  m_SizeDelta: {x: 300, y: 40}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1981795019
 MonoBehaviour:
@@ -13403,9 +13405,9 @@ MonoBehaviour:
   weakHitToExpose: 3
   turnsToExpose: 2
   weakMultiplier: 3
-  turn: {fileID: 481971141}
-  cinematic: {fileID: 2107730708}
+  turnController: {fileID: 0}
   weakPointVisual: {fileID: 90045938}
+  cinematic: {fileID: 2107730708}
 --- !u!1 &2060658477
 GameObject:
   m_ObjectHideFlags: 0
@@ -13969,7 +13971,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2099880934
 RectTransform:
   m_ObjectHideFlags: 0
@@ -14160,8 +14162,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 25, y: -25}
-  m_SizeDelta: {x: 450, y: 70}
+  m_AnchoredPosition: {x: -300, y: 350}
+  m_SizeDelta: {x: 380, y: 65}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &2131528604
 MonoBehaviour:

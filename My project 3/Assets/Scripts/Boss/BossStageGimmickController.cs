@@ -3,52 +3,66 @@ using UnityEngine;
 public class BossStageGimmickController : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private DungeonManager dungeonManager;
+    [SerializeField]
+    private DungeonManager dungeonManager;
 
     [Header("Gimmick Roots")]
-    [SerializeField] private GameObject normalGimmickRoot;
-    [SerializeField] private GameObject hardGimmickRoot;
+    [SerializeField]
+    private GameObject normalGimmickRoot;
+
+    [SerializeField]
+    private GameObject hardGimmickRoot;
 
     private void Awake()
     {
         if (dungeonManager == null)
-            dungeonManager = FindFirstObjectByType<DungeonManager>();
-    }
+        {
+            dungeonManager =
+                FindObjectOfType<DungeonManager>();
+        }
 
-    private void Start()
-    {
-        RefreshGimmicks();
+        SetGimmicks(false, false);
     }
 
     public void RefreshGimmicks()
     {
-        bool isBossStage =
-            dungeonManager != null &&
-            dungeonManager.IsCurrentBossStage;
+        if (dungeonManager == null)
+        {
+            SetGimmicks(false, false);
+            return;
+        }
+
+        if (!dungeonManager.IsCurrentBossStage)
+        {
+            SetGimmicks(false, false);
+            return;
+        }
 
         DungeonDifficulty difficulty =
-            dungeonManager != null
-                ? dungeonManager.CurrentDungeonDifficulty
-                : DungeonDifficulty.Normal;
+            dungeonManager.CurrentDungeonDifficulty;
 
-        bool useNormalGimmick =
-            isBossStage &&
-            (difficulty == DungeonDifficulty.Normal ||
-             difficulty == DungeonDifficulty.Hard);
-
-        bool useHardGimmick =
-            isBossStage &&
+        bool enableNormal =
+            difficulty == DungeonDifficulty.Normal ||
             difficulty == DungeonDifficulty.Hard;
 
+        bool enableHard =
+            difficulty == DungeonDifficulty.Hard;
+
+        SetGimmicks(enableNormal, enableHard);
+    }
+
+    private void SetGimmicks(
+        bool enableNormal,
+        bool enableHard)
+    {
         if (normalGimmickRoot != null)
-            normalGimmickRoot.SetActive(useNormalGimmick);
+        {
+            normalGimmickRoot.SetActive(enableNormal);
+        }
 
         if (hardGimmickRoot != null)
-            hardGimmickRoot.SetActive(useHardGimmick);
-
-        Debug.Log(
-            $"[BossGimmick] BossStage={isBossStage}, Difficulty={difficulty}, " +
-            $"NormalGimmick={useNormalGimmick}, HardGimmick={useHardGimmick}"
-        );
+        {
+            hardGimmickRoot.SetActive(enableHard);
+        }
     }
 }

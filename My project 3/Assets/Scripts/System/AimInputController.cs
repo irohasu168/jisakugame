@@ -7,6 +7,7 @@ public class AimInputController : MonoBehaviour
     [SerializeField] private Transform shooter;
     [SerializeField] private AimIndicator aimIndicator;
     [SerializeField] private TurnController turn;
+    [SerializeField] private Camera referenceCamera;
 
     [Header("Tuning")]
     [SerializeField, Min(1f)]
@@ -19,9 +20,11 @@ public class AimInputController : MonoBehaviour
     private float maxPower = 30f;
 
     [Header("Aim Direction")]
-    [Tooltip("ON: ドラッグと逆方向に発射 / OFF: ドラッグ方向に発射")]
     [SerializeField]
-    private bool invertDrag = false;
+    private bool invertDrag = true;
+
+    [SerializeField]
+    private bool useCameraDirection = true;
 
     [Header("Input")]
     [SerializeField]
@@ -48,10 +51,15 @@ public class AimInputController : MonoBehaviour
     {
         dragging = false;
 
+        if (referenceCamera == null)
+        {
+            referenceCamera = Camera.main;
+        }
+
         if (shooter == null)
         {
             Debug.LogError(
-                "[Aim] Shooter が未設定です。",
+                "[Aim] Shooter is missing.",
                 this
             );
 
@@ -62,7 +70,7 @@ public class AimInputController : MonoBehaviour
         if (turn == null)
         {
             Debug.LogError(
-                "[Aim] TurnController が未設定です。",
+                "[Aim] TurnController is missing.",
                 this
             );
 
@@ -165,7 +173,6 @@ public class AimInputController : MonoBehaviour
             activeFingerId = touch.fingerId;
 
             Begin(touch.position);
-
             return;
         }
 
@@ -323,6 +330,7 @@ public class AimInputController : MonoBehaviour
         {
             Debug.Log(
                 $"[Aim] Confirmed " +
+                $"InvertDrag={invertDrag}, " +
                 $"Power={power:F2}, " +
                 $"Direction={direction}",
                 this
@@ -330,30 +338,27 @@ public class AimInputController : MonoBehaviour
         }
     }
 
-    private void CancelAim()
-    {
-        dragging = false;
-        activeFingerId = -1;
-
-        if (aimIndicator != null)
-        {
-            aimIndicator.SetVisible(false);
-        }
-    }
-
-    private Vector3 ComputeAimDirectionFromDrag(
-        Vector2 drag)
+    private Vector3 ComputeAimDirectionFromDrag(Vector2 drag)
     {
         if (drag.sqrMagnitude <= 0.0001f)
         {
             return GetFallbackDirection();
         }
 
-        Vector2 aimDrag =
-            invertDrag ? -drag : drag;
+        Vector2 aimDrag = invertDrag ? -drag : drag;
 
-        Vector3 forward = shooter.forward;
+        Transform directionTransform = shooter;
+
+        if (useCameraDirection && referenceCamera != null)
+        {
+            directionTransform = referenceCamera.transform;
+        }
+
+        Vector3 forward = directionTransform.forward;
+        Vector3 right = directionTransform.right;
+
         forward.y = 0f;
+        right.y = 0f;
 
         if (forward.sqrMagnitude <= 0.0001f)
         {
@@ -362,12 +367,12 @@ public class AimInputController : MonoBehaviour
 
         forward.Normalize();
 
-        Vector3 right = shooter.right;
-        right.y = 0f;
-
         if (right.sqrMagnitude <= 0.0001f)
         {
-            right = Vector3.right;
+            right = Vector3.Cross(
+                Vector3.up,
+                forward
+            );
         }
 
         right.Normalize();
@@ -380,7 +385,7 @@ public class AimInputController : MonoBehaviour
 
         if (direction.sqrMagnitude <= 0.0001f)
         {
-            direction = forward;
+            return GetFallbackDirection();
         }
 
         return direction.normalized;
@@ -388,9 +393,22 @@ public class AimInputController : MonoBehaviour
 
     private Vector3 GetFallbackDirection()
     {
-        Vector3 forward = shooter.forward;
+        Transform directionTransform = shooter;
+
+        if (useCameraDirection && referenceCamera != null)
+        {
+            directionTransform = referenceCamera.transform;
+        }
+
+        Vector3 forward = directionTransform.forward;
 
         forward.y = 0f;
+
+        if (forward.sqrMagnitude <= 0.0001f)
+        {
+            forward = shooter.forward;
+            forward.y = 0f;
+        }
 
         if (forward.sqrMagnitude <= 0.0001f)
         {
@@ -398,6 +416,17 @@ public class AimInputController : MonoBehaviour
         }
 
         return forward.normalized;
+    }
+
+    private void CancelAim()
+    {
+        dragging = false;
+        activeFingerId = -1;
+
+        if (aimIndicator != null)
+        {
+            aimIndicator.SetVisible(false);
+        }
     }
 
     private bool IsMouseOverUI()

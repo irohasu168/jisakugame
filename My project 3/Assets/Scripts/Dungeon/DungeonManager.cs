@@ -28,7 +28,6 @@ public class DungeonManager : MonoBehaviour
 
     [Header("Difficulty Plans")]
     [SerializeField] private DungeonDifficultyPlan[] plans;
-
     [SerializeField] private AllyBonusApplier allyBonusApplier;
     [SerializeField] private BossStageController bossStageController;
 
@@ -57,6 +56,7 @@ public class DungeonManager : MonoBehaviour
                 return false;
 
             DungeonStageData data = GetCurrentStageData();
+
             return data != null && data.isBossStage;
         }
     }
@@ -86,7 +86,6 @@ public class DungeonManager : MonoBehaviour
 
         if (playerHealth == null)
             playerHealth = FindFirstObjectByType<PlayerHealth>();
-
     }
 
     private void Start()
@@ -106,11 +105,12 @@ public class DungeonManager : MonoBehaviour
             dungeonSeed = GenerateUnclearedDungeonSeed(currentDungeonDifficulty);
         }
 
-        // ダンジョン開始時だけHP全回復
         if (playerHealth != null)
             playerHealth.ResetHP();
 
-        Debug.Log($"[Dungeon] Start Dungeon difficulty={currentDungeonDifficulty}, dungeonSeed={dungeonSeed}");
+        Debug.Log(
+            $"[Dungeon] Start Dungeon difficulty={currentDungeonDifficulty}, dungeonSeed={dungeonSeed}"
+        );
 
         NextStage();
     }
@@ -155,10 +155,8 @@ public class DungeonManager : MonoBehaviour
         if (bossStageGimmickController != null)
             bossStageGimmickController.RefreshGimmicks();
 
-
         if (blockClearTracker != null)
             blockClearTracker.RefreshBlockCount();
-
 
         if (allyBonusApplier != null)
             allyBonusApplier.ApplyStageStartBonus();
@@ -176,7 +174,9 @@ public class DungeonManager : MonoBehaviour
 
         state = DungeonRunState.StageClear;
 
-        Debug.Log($"[Dungeon] Stage {CurrentStageNumber}/{StageCount} Clear!");
+        Debug.Log(
+            $"[Dungeon] Stage {CurrentStageNumber}/{StageCount} Clear!"
+        );
     }
 
     public void GoNextStageFromResult()
@@ -189,37 +189,64 @@ public class DungeonManager : MonoBehaviour
 
     public void RetryCurrentStage()
     {
-        if (currentStageIndex < 0)
+        if (currentStageIndex < 0 || currentStageIndex >= StageCount)
             return;
 
         DungeonStageData stageData = GetCurrentStageData();
 
         if (stageData == null)
+        {
+            Debug.LogError("[Dungeon] Retry failed: StageData is null.");
             return;
+        }
 
         if (difficultyManager != null)
             difficultyManager.SetDifficulty(stageData.stageDifficulty);
 
         int stageSeed = CreateStageSeed(stageData.stageNumber);
 
-        Debug.Log($"[Dungeon] Retry Stage {stageData.stageNumber}, seed={stageSeed}");
+        Debug.Log(
+            $"[Dungeon] Retry Stage {stageData.stageNumber}, seed={stageSeed}"
+        );
 
         if (stageGenerator != null)
             stageGenerator.Generate(stageSeed);
 
+        // ボスの表示と状態を再初期化
+        if (bossStageController != null)
+            bossStageController.RefreshVisibility();
+
+        // 難易度別のボスギミックを更新
+        if (bossStageGimmickController != null)
+            bossStageGimmickController.RefreshGimmicks();
+
+        // 破壊可能ブロック数を再計算
+        if (blockClearTracker != null)
+            blockClearTracker.RefreshBlockCount();
+
+        // ターンを照準入力状態に戻す
         if (turnController != null)
             turnController.CancelToAim();
 
         state = DungeonRunState.Exploring;
+
+        Debug.Log(
+            $"[Dungeon] Retry completed: Stage {stageData.stageNumber}"
+        );
     }
 
     private void DungeonClear()
     {
         state = DungeonRunState.DungeonClear;
 
-        DungeonSeedHistory.AddCleared(currentDungeonDifficulty, dungeonSeed);
+        DungeonSeedHistory.AddCleared(
+            currentDungeonDifficulty,
+            dungeonSeed
+        );
 
-        Debug.Log($"[Dungeon] Dungeon Clear! difficulty={currentDungeonDifficulty}, seed={dungeonSeed}");
+        Debug.Log(
+            $"[Dungeon] Dungeon Clear! difficulty={currentDungeonDifficulty}, seed={dungeonSeed}"
+        );
     }
 
     private DungeonStageData GetCurrentStageData()
@@ -234,25 +261,34 @@ public class DungeonManager : MonoBehaviour
 
         if (plan == null)
         {
-            Debug.LogWarning("[Dungeon] Plan not found. Using fallback stage data.");
+            Debug.LogWarning(
+                "[Dungeon] Plan not found. Using fallback stage data."
+            );
+
             return CreateFallbackStageData(currentStageIndex);
         }
 
-        if (plan.stages == null || plan.stages.Length <= currentStageIndex)
+        if (plan.stages == null ||
+            plan.stages.Length <= currentStageIndex)
         {
-            Debug.LogWarning("[Dungeon] Plan stages is invalid. Using fallback stage data.");
+            Debug.LogWarning(
+                "[Dungeon] Plan stages is invalid. Using fallback stage data."
+            );
+
             return CreateFallbackStageData(currentStageIndex);
         }
 
         if (plan.stages[currentStageIndex] == null)
         {
-            Debug.LogWarning("[Dungeon] Stage element is null. Using fallback stage data.");
+            Debug.LogWarning(
+                "[Dungeon] Stage element is null. Using fallback stage data."
+            );
+
             return CreateFallbackStageData(currentStageIndex);
         }
 
         return plan.stages[currentStageIndex];
     }
-
 
     private DungeonDifficultyPlan GetCurrentPlan()
     {
@@ -261,8 +297,11 @@ public class DungeonManager : MonoBehaviour
 
         foreach (var plan in plans)
         {
-            if (plan != null && plan.dungeonDifficulty == currentDungeonDifficulty)
+            if (plan != null &&
+                plan.dungeonDifficulty == currentDungeonDifficulty)
+            {
                 return plan;
+            }
         }
 
         return null;
@@ -270,16 +309,20 @@ public class DungeonManager : MonoBehaviour
 
     private int CreateStageSeed(int stageNumber)
     {
-        int dungeonOffset = (int)currentDungeonDifficulty * 10000;
+        int dungeonOffset =
+            (int)currentDungeonDifficulty * 10000;
+
         return dungeonSeed + dungeonOffset + stageNumber;
     }
 
     private DungeonStageData CreateFallbackStageData(int index)
     {
         DungeonStageData data = new DungeonStageData();
+
         data.stageNumber = index + 1;
         data.stageDifficulty = CreateFallbackDifficulty(index);
         data.isBossStage = index == StageCount - 1;
+
         return data;
     }
 
@@ -288,27 +331,42 @@ public class DungeonManager : MonoBehaviour
         switch (currentDungeonDifficulty)
         {
             case DungeonDifficulty.Beginner:
-                if (index <= 3) return GameDifficulty.Beginner;
-                if (index <= 7) return GameDifficulty.Easy;
+                if (index <= 3)
+                    return GameDifficulty.Beginner;
+
+                if (index <= 7)
+                    return GameDifficulty.Easy;
+
                 return GameDifficulty.Normal;
 
             case DungeonDifficulty.Easy:
-                if (index <= 2) return GameDifficulty.Easy;
-                if (index <= 7) return GameDifficulty.Normal;
+                if (index <= 2)
+                    return GameDifficulty.Easy;
+
+                if (index <= 7)
+                    return GameDifficulty.Normal;
+
                 return GameDifficulty.Hard;
 
             case DungeonDifficulty.Normal:
-                if (index <= 1) return GameDifficulty.Easy;
-                if (index <= 6) return GameDifficulty.Normal;
+                if (index <= 1)
+                    return GameDifficulty.Easy;
+
+                if (index <= 6)
+                    return GameDifficulty.Normal;
+
                 return GameDifficulty.Hard;
 
             case DungeonDifficulty.Hard:
-                if (index <= 1) return GameDifficulty.Normal;
+                if (index <= 1)
+                    return GameDifficulty.Normal;
+
                 return GameDifficulty.Hard;
         }
 
         return GameDifficulty.Normal;
     }
+
     public void RetryDungeon()
     {
         Debug.Log("[Dungeon] Retry Dungeon");
@@ -319,22 +377,36 @@ public class DungeonManager : MonoBehaviour
         StartDungeon(currentDungeonDifficulty);
     }
 
-    private int GenerateUnclearedDungeonSeed(DungeonDifficulty difficulty)
+    private int GenerateUnclearedDungeonSeed(
+        DungeonDifficulty difficulty)
     {
         for (int i = 0; i < maxSeedSearchTries; i++)
         {
-            int candidate = Random.Range(randomSeedMin, randomSeedMax + 1);
+            int candidate = Random.Range(
+                randomSeedMin,
+                randomSeedMax + 1
+            );
 
-            if (!DungeonSeedHistory.HasCleared(difficulty, candidate))
+            if (!DungeonSeedHistory.HasCleared(
+                difficulty,
+                candidate))
             {
-                Debug.Log($"[Dungeon] New uncleared seed selected: {candidate}");
+                Debug.Log(
+                    $"[Dungeon] New uncleared seed selected: {candidate}"
+                );
+
                 return candidate;
             }
         }
 
-        int fallback = Random.Range(randomSeedMin, randomSeedMax + 1);
+        int fallback = Random.Range(
+            randomSeedMin,
+            randomSeedMax + 1
+        );
 
-        Debug.LogWarning($"[Dungeon] Could not find uncleared seed after {maxSeedSearchTries} tries. Using fallback seed={fallback}");
+        Debug.LogWarning(
+            $"[Dungeon] Could not find uncleared seed after {maxSeedSearchTries} tries. Using fallback seed={fallback}"
+        );
 
         return fallback;
     }
@@ -350,22 +422,30 @@ public class DungeonManager : MonoBehaviour
             if (plan == null)
                 continue;
 
-            if (plan.stages == null || plan.stages.Length != StageCount)
+            if (plan.stages == null ||
+                plan.stages.Length != StageCount)
             {
-                DungeonStageData[] newStages = new DungeonStageData[StageCount];
+                DungeonStageData[] newStages =
+                    new DungeonStageData[StageCount];
 
                 for (int i = 0; i < StageCount; i++)
                 {
-                    if (plan.stages != null && i < plan.stages.Length && plan.stages[i] != null)
+                    if (plan.stages != null &&
+                        i < plan.stages.Length &&
+                        plan.stages[i] != null)
                     {
                         newStages[i] = plan.stages[i];
                     }
                     else
                     {
                         newStages[i] = new DungeonStageData();
+
                         newStages[i].stageNumber = i + 1;
-                        newStages[i].stageDifficulty = GameDifficulty.Normal;
-                        newStages[i].isBossStage = i == StageCount - 1;
+                        newStages[i].stageDifficulty =
+                            GameDifficulty.Normal;
+
+                        newStages[i].isBossStage =
+                            i == StageCount - 1;
                     }
                 }
 

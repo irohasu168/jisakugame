@@ -1,135 +1,261 @@
-using UnityEngine;
 using System;
+using UnityEngine;
+
 public class MidBossController : MonoBehaviour, IDamageable
 {
-    [Header("HP")]
-    [SerializeField] private int maxHp = 200;
-    [SerializeField] private int hp = 200;
+    [Header("Boss HP")]
+    [SerializeField, Min(1)]
+    private int maxHp = 200;
+
+    [SerializeField]
+    private int hp = 200;
 
     [Header("Shield")]
-    [Range(0f, 1f)]
-    [SerializeField] private float shieldDamageRate = 0.35f; // シールド中35% 
+    [SerializeField, Range(0f, 1f)]
+    private float shieldDamageRate = 0.35f;
 
-    [Header("Weakness")]
-    [SerializeField] private Transform weakPoint;            // 弱点Transform
-    [SerializeField] private int weakHitToExpose = 3;        // 直撃3回 
-    [SerializeField] private int turnsToExpose = 2;          // 2T経過 
-    [SerializeField] private float weakMultiplier = 3f;      // 弱点×3 
-    [SerializeField] private TurnController turn;
-    [SerializeField] private WeaknessCinematic cinematic;
-    [SerializeField] private WeakPointVisual weakPointVisual;
-    private bool weakExposed = false;
-    private int weakHitCount = 0;
-    private int turnCount = 0;
-    private bool isWeakExposed = false;
-    public event Action OnBossDefeated;
-    public bool IsAlive => hp > 0;
+    [Header("Weak Point")]
+    [SerializeField]
+    private Transform weakPoint;
+
+    [SerializeField, Min(1)]
+    private int weakHitToExpose = 3;
+
+    [SerializeField, Min(1)]
+    private int turnsToExpose = 2;
+
+    [SerializeField, Min(1f)]
+    private float weakMultiplier = 3f;
+
+    [Header("References")]
+    [SerializeField]
+    private TurnController turnController;
+
+    [SerializeField]
+    private WeakPointVisual weakPointVisual;
+
+    [SerializeField]
+    private WeaknessCinematic cinematic;
+
+    private bool weakExposed;
     private bool defeated;
+    private bool bossStageActive;
+
+    private int weakHitCount;
+    private int turnCount;
+
+    public event Action OnBossDefeated;
+
+    public bool IsAlive => !defeated && hp > 0;
+    public bool IsDefeated => defeated;
+
     public int CurrentHP => hp;
     public int MaxHP => maxHp;
-    public bool IsDefeated => defeated;
+
+    public bool IsWeakExposed => weakExposed;
+
     private void Awake()
     {
+        maxHp = Mathf.Max(1, maxHp);
         hp = Mathf.Clamp(hp, 0, maxHp);
-        if (turn == null) turn = FindFirstObjectByType<TurnController>();
-        if (weakPointVisual != null)
-            weakPointVisual.SetExposed(false);
+
+        if (turnController == null)
+        {
+            turnController =
+                FindObjectOfType<TurnController>();
+        }
+
+        if (weakPointVisual == null)
+        {
+            weakPointVisual =
+                GetComponentInChildren<WeakPointVisual>(true);
+        }
+
+        bossStageActive = false;
+        weakExposed = false;
+        defeated = false;
+
+        weakHitCount = 0;
+        turnCount = 0;
+
+        UpdateWeakPointVisual();
     }
 
     private void OnEnable()
     {
-        if (turn != null) turn.OnTurnEnded += OnTurnEnded;
+        if (turnController == null)
+        {
+            turnController =
+                FindObjectOfType<TurnController>();
+        }
+
+        if (turnController != null)
+        {
+            turnController.OnTurnEnded -= OnTurnEnded;
+            turnController.OnTurnEnded += OnTurnEnded;
+        }
     }
 
     private void OnDisable()
     {
-        if (turn != null) turn.OnTurnEnded -= OnTurnEnded;
+        if (turnController != null)
+        {
+            turnController.OnTurnEnded -= OnTurnEnded;
+        }
+    }
+
+    public void SetBossStageActive(bool active)
+    {
+        bossStageActive = active;
     }
 
     private void OnTurnEnded()
     {
+        if (!bossStageActive || defeated)
+        {
+            return;
+        }
+
+        if (weakExposed)
+        {
+            return;
+        }
+
         turnCount++;
 
-        // 2T経過で露出（ハイブリッド） 
-        if (!isWeakExposed && turnCount >= turnsToExpose)
+        if (turnCount >= turnsToExpose)
         {
             ExposeWeakness();
         }
-
-        // 露出が「1ターンだけ」ならここで戻す（モードA寄り）
-        // 今回はまず露出維持 or 演出だけにしておく（後でモードA/B-1を切替可能）
     }
 
     public void RegisterWeakHit()
     {
-        if (isWeakExposed) return;
+        if (!bossStageActive)
+        {
+            return;
+        }
+
+        if (defeated || weakExposed)
+        {
+            return;
+        }
 
         weakHitCount++;
+
         if (weakHitCount >= weakHitToExpose)
         {
-            ExposeWeakness(); // 直撃3回で露出 
+            ExposeWeakness();
         }
     }
 
     private void ExposeWeakness()
     {
-        if (weakExposed) return;
+        if (!bossStageActive)
+        {
+            return;
+        }
+
+        if (defeated || weakExposed)
+        {
+            return;
+        }
 
         weakExposed = true;
 
-        Debug.Log("[Boss] Weakness Exposed -> call cinematic");
+        UpdateWeakPointVisual();
 
+        if (cinematic != null)
+        {
+            Vector3 weakWorldPos =
+                weakPoint != null
+                    ? weakPoint.position
+                    : transform.position;
+
+            cinematic.Play(weakWorldPos);
+        }
+
+        Debug.Log(
+            "[Boss] Weakness Exposed",
+            this
+        );
+    }
+
+    private void UpdateWeakPointVisual()
+    {
         if (weakPointVisual != null)
-            weakPointVisual.SetExposed(true);
-
-        if (cinematic != null && weakPoint != null)
-            cinematic.Play(weakPoint.position);
+        {
+            weakPointVisual.SetExposed(weakExposed);
+        }
     }
 
     public void ApplyDamage(DamageInfo info)
     {
-        if (defeated)
+        if (!bossStageActive || defeated)
+        {
             return;
-
-        int baseDamage = Mathf.Max(0, info.Amount);
-        int finalDamage = baseDamage;
-
-        if (weakExposed)
-        {
-            finalDamage = Mathf.CeilToInt(baseDamage * weakMultiplier);
-            Debug.Log($"[Boss] Weak damage! base={baseDamage}, x{weakMultiplier}, final={finalDamage}");
-        }
-        else
-        {
-            finalDamage = Mathf.CeilToInt(baseDamage * shieldDamageRate);
-            finalDamage = Mathf.Max(1, finalDamage);
-            Debug.Log($"[Boss] Shield damage. base={baseDamage}, rate={shieldDamageRate}, final={finalDamage}");
         }
 
-        hp -= finalDamage;
-        hp = Mathf.Max(0, hp);
+        float multiplier =
+            weakExposed
+                ? weakMultiplier
+                : shieldDamageRate;
 
-        Debug.Log($"[Boss] HP={hp}/{maxHp}");
+        int damage = Mathf.Max(
+            0,
+            Mathf.RoundToInt(info.Amount * multiplier)
+        );
+
+        if (damage <= 0)
+        {
+            return;
+        }
+
+        hp = Mathf.Max(0, hp - damage);
+
+        Debug.Log(
+            $"[Boss] Damage={damage}, HP={hp}/{maxHp}",
+            this
+        );
 
         if (hp <= 0)
         {
-            defeated = true;
-
-            Debug.Log("[Boss] Defeated!");
-
-            OnBossDefeated?.Invoke();
+            DefeatBoss();
         }
+    }
+
+    private void DefeatBoss()
+    {
+        if (defeated)
+        {
+            return;
+        }
+
+        defeated = true;
+
+        Debug.Log(
+            "[Boss] Defeated",
+            this
+        );
+
+        OnBossDefeated?.Invoke();
     }
 
     public void ResetBoss()
     {
         hp = maxHp;
+
         weakExposed = false;
         defeated = false;
 
-        if (weakPointVisual != null)
-            weakPointVisual.SetExposed(false);
+        weakHitCount = 0;
+        turnCount = 0;
 
-        Debug.Log($"[Boss] Reset HP={hp}/{maxHp}");
+        UpdateWeakPointVisual();
+
+        Debug.Log(
+            $"[Boss] Reset HP={hp}/{maxHp}",
+            this
+        );
     }
 }
